@@ -1217,7 +1217,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 </div></section>
 </main>
 <div class="brand-strip" aria-hidden="true"></div>
-<script>window.encoreWardrobe={mode:'gas',endpoint:'https://script.google.com/macros/s/AKfycbz2oyRH3Sp_TynPqCWzTOoh8e-2aiMRx884rpnf7tDdSn6JbJz6LDmO2lSsjRuIhilhtw/exec',wa:'919310110595'};</script>
+<script>window.encoreWardrobe={mode:'gas',endpoint:'https://script.google.com/macros/s/AKfycbz2oyRH3Sp_TynPqCWzTOoh8e-2aiMRx884rpnf7tDdSn6JbJz6LDmO2lSsjRuIhilhtw/exec',wa:'919953271798'};</script>
 <script>
 /**
  * Wardrobe planner: a questionnaire for home wardrobes, in six sections:
@@ -1231,7 +1231,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
  *   preview: everything works except saving and sending.
  */
 (function () {
-	const C = Object.assign({ mode: 'preview', wa: '919310110595' }, window.encoreWardrobe || {});
+	const C = Object.assign({ mode: 'preview', wa: '919953271798' }, window.encoreWardrobe || {});
 	const root = document.querySelector('[data-wardrobe]');
 	if (!root) { return; }
 	const LIVE = C.mode === 'gas' && !!C.endpoint;
@@ -1389,7 +1389,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 			seg('look.mat', 'Shutter material (choose one or more)', SHUT, 1, 1)
 			+ ((o.mat || []).some(x => /glass|mirror/i.test(x)) ? field('look.glasswhere', 'Where do you want glass or mirror?', 'text', 'e.g. only on the handbag sections') : '')
 			+ seg('look.open', 'How should the shutters open?', ['Hinged', 'Sliding', 'Let Encore suggest']) + seg('look.handle', 'Handles', ['With handles', 'Handle-free profile', 'Push to open', 'Let Encore suggest'])
-			+ seg('look.inside', 'Colour inside the wardrobes', ['White', 'Same as the shutters', 'Wood finish', 'Let Encore suggest']) + seg('look.light', 'Lights inside (switch on when a shutter opens)', ['Yes', 'No'])
+			+ seg('look.inside', 'Colour inside the wardrobes', ['White', 'Off-white or ivory', 'Light grey', 'Dark grey or charcoal', 'Beige', 'Light wood (oak, maple)', 'Medium wood (teak)', 'Dark wood (walnut, wenge)', 'Same as the shutters', 'A contrast colour', 'Let Encore suggest'], 1) + ((o.inside === 'A contrast colour' || /wood|grey|beige/i.test(o.inside || '')) ? field('look.insideshade', 'Exact shade or laminate, if you have one in mind', 'text', 'e.g. Merino 21503, or a picture you will send') : '') + seg('look.light', 'Lights inside (switch on when a shutter opens)', ['Yes', 'No'])
 			+ seg('look.loft', 'Lofts (storage up to the ceiling)', ['Yes', 'No', 'Let Encore suggest']) + field('look.colour', 'Colour or look you have in mind', 'text', 'e.g. light oak with beige soft-touch, or a picture you will send')); });
 		add(4, 'Anything else', () => page('Anything else we should know?', 'Optional.', `<p><label for="wd-notes">Notes</label><textarea id="wd-notes" data-p="notes" rows="6">${esc(S.notes)}</textarea></p>`));
 		add(5, 'Review and send', reviewStep, 'review');
@@ -1432,7 +1432,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 		R.push({ h: 'Family', cols: ['Name', 'Relation', 'Gender', 'Age', 'Height', 'Married', 'Finds it hard to', 'Filled in by'], rows: S.members.map(m => [mname(m), v0(m.rel), v0(m.gender), v0(m.age), heightTxt(m), v0(m.married), m.diff && m.diff !== 'Nothing' ? m.diff : '', (S.invites[m.id] || {}).done || (MEM && String(m.id) === MEM.mid) ? 'Themselves' : (S.invites[m.id] || {}).sent && !personRows(m).length ? 'Waiting for them' : 'Main contact']) });
 		const house = HOUSE.map(h => [h[0], S.house[slug(h[0])]]).filter(r => +r[1] > 0);
 		R.push({ h: 'General rules for the whole home', rows: [...house, ['Suitcases go', ru.bags], ['Bedding and towels go', ru.bed], ['Off-season clothes', ru.season], ['Future space', ru.future],
-			['Shutter material', (lk.mat || []).join(', ')], ['Glass or mirror on', lk.glasswhere], ['Shutters open', lk.open], ['Handles', lk.handle], ['Colour inside', lk.inside], ['Lights inside', lk.light], ['Lofts', lk.loft], ['Colour or look', lk.colour], ['Notes', S.notes]].filter(r => r[1]) });
+			['Shutter material', (lk.mat || []).join(', ')], ['Glass or mirror on', lk.glasswhere], ['Shutters open', lk.open], ['Handles', lk.handle], ['Colour inside', [lk.inside, lk.insideshade].filter(Boolean).join(', ')], ['Lights inside', lk.light], ['Lofts', lk.loft], ['Colour or look', lk.colour], ['Notes', S.notes]].filter(r => r[1]) });
 		S.rooms.forEach(r => {
 			const users = roomUsers(r);
 			R.push({ h: 'Room: ' + roomName(r), rows: [['Floor', floorName(r.floor)], ['Room type', v0(r.type)], ['Used by', users.map(mname).join(', ')], ['Shared as', (r.users || []).length > 1 ? v0(r.share) : ''], ['Wall length for the wardrobe', r.wall], ['Ceiling height', ceilTxt(r)]].filter(x => x[1]) });
@@ -1442,8 +1442,9 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 		return R.filter(sec => sec.rows.length);
 	}
 	const reportHtml = R => R.map(sec => `<section class="wd-rep${/^Room: /.test(sec.h) ? ' wd-rep--room' : ''}"><h3>${esc(sec.h)}</h3><div class="wd-rep__scroll"><table>${sec.cols ? `<thead><tr>${sec.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${sec.rows.map(r => `<tr>${r.map((v, j) => (!sec.cols && j === 0 ? `<th>${esc(v)}</th>` : `<td>${esc(v)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div></section>`).join('');
-	const reportText = R => 'WARDROBE DESIGN BRIEF (Encore wardrobe planner)\nDesign the wardrobes room by room: how many wardrobes each room gets and their sizes, from each person\'s things below and the general rules.\n\n'
-		+ R.map(sec => '## ' + sec.h + '\n' + (sec.cols ? sec.cols.join(' | ') + '\n' : '') + sec.rows.map(r => '- ' + (sec.cols ? r.map(x => (x === '' ? '-' : x)).join(' | ') : r.join(': '))).join('\n')).join('\n\n');
+	const md = v => String(v ?? '').replace(/\|/g, '/').replace(/\n+/g, ' ');
+	const reportText = R => '# Wardrobe design brief\n\nFrom the Encore Prime Furniture wardrobe planner. Design the wardrobes room by room: how many wardrobes each room gets and their sizes, from each person\'s items, how they keep them, and the general rules below. Heights are in feet and inches.\n\n'
+		+ R.map(sec => '## ' + md(sec.h) + '\n\n' + (sec.cols ? '| ' + sec.cols.map(md).join(' | ') + ' |\n|' + sec.cols.map(() => ' --- |').join('') + '\n' + sec.rows.map(r => '| ' + r.map(x => (x === '' ? '-' : md(x))).join(' | ') + ' |').join('\n') : '| Item | Answer |\n| --- | --- |\n' + sec.rows.map(r => '| ' + md(r[0]) + ' | ' + md(r[1]) + ' |').join('\n'))).join('\n\n') + '\n';
 
 	function reviewStep() {
 		const c = S.contact, waiting = S.members.filter(m => memberStatus(m)[0] === 'wait');
@@ -1520,7 +1521,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 			S.sent = { ref: j.ref, rev: j.rev }; S.editing = false; save(); busy = false; render(); root.scrollIntoView();
 		} catch (e) {
 			busy = false; btn.disabled = false; btn.textContent = label;
-			say('Your answers could not be sent just now. Please check your internet and try again, or call or WhatsApp us on +91 93101 10595.', 1);
+			say('Your answers could not be sent just now. Please check your internet and try again, or call or WhatsApp us on +91 99532 71798.', 1);
 		}
 	}
 	async function memberSend(btn) {
@@ -1542,7 +1543,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 		try {
 			await post({ type: 'edit', ref: S.sent.ref, name: S.contact.name, phone: S.contact.phone, email: S.contact.email, why: view.querySelector('#wd-why').value.slice(0, 2000) });
 			S.editing = true; save(); busy = false; step = 0; render(); root.scrollIntoView();
-		} catch (e) { busy = false; btn.disabled = false; btn.textContent = 'Ask to change my answers'; say('The request could not be sent just now. Please try again, or call us on +91 93101 10595.', 1); }
+		} catch (e) { busy = false; btn.disabled = false; btn.textContent = 'Ask to change my answers'; say('The request could not be sent just now. Please try again, or call us on +91 99532 71798.', 1); }
 	}
 	async function sendInvite(btn) {
 		const mid = btn.dataset.invite, how = btn.dataset.how, m = memberById(mid), email = (view.querySelector('#wd-inv-' + mid) || {}).value || '';

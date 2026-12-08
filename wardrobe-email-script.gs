@@ -184,9 +184,10 @@ function toEncore(ref, c, report, text, file, note) {
   }
   const tag = ref + (rev > 1 ? ', revision ' + rev : '');
   const intro = (note ? note + ' ' : '') + (rev > 1 ? 'Changed answers for this reference; earlier ones are in the Sheet.' : 'A new wardrobe planner form has come in.');
-  const head = [['Reference', tag], ['Floor plan', fileUrl ? 'Attached and saved in Drive' : 'Not attached']];
+  const head = [['Reference', tag], ['Floor plan', fileUrl ? 'Attached and saved in Drive' : 'Not attached'], ['Design brief', 'Attached as a .md file: download it and add it to a Claude chat to design the wardrobes']];
+  const brief = Utilities.newBlob('Reference: ' + tag + '\n\n' + text, 'text/markdown', 'Wardrobe design brief - ' + clean(c.name, 60).replace(/[^A-Za-z0-9 ._-]/g, '') + ' - ' + ref + (rev > 1 ? ' rev ' + rev : '') + '.md');
   GmailApp.sendEmail(TO, (rev > 1 ? 'Wardrobe form changed: ' : 'Wardrobe form: ') + clean(c.name, 100) + (c.site ? ' - ' + clean(c.site, 100) : '') + ' (' + tag + ')', intro + '\n\n' + text,
-    Object.assign({ name: FROM_NAME, htmlBody: html(intro, [{ h: 'Form', rows: head }].concat(report)), attachments: blob ? [blob] : [] }, EMAIL_RE.test(c.email || '') ? { replyTo: c.email } : {}));
+    Object.assign({ name: FROM_NAME, htmlBody: html(intro, [{ h: 'Form', rows: head }].concat(report)), attachments: blob ? [brief, blob] : [brief] }, EMAIL_RE.test(c.email || '') ? { replyTo: c.email } : {}));
   return { ref: ref, rev: rev };
 }
 
@@ -210,7 +211,7 @@ function editRequest(d) {
 function clean(v, max) { return String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, max); }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function signature() { return '\n\nEncore Prime Furniture\nPhone and WhatsApp: +91 93101 10595\nMonday to Saturday, 9 am to 6 pm'; }
+function signature() { return '\n\nEncore Prime Furniture\nPhone and WhatsApp: +91 99532 71798\nMonday to Saturday, 9 am to 6 pm'; }
 
 /** At most 8 emails an hour to one address, so the form cannot be used to flood someone's inbox. */
 function tooMany(email) {
@@ -288,7 +289,7 @@ function html(intro, sections, toClient) {
     });
     h += '</table>';
   });
-  if (toClient) { h += '<p style="font-size:13px;color:#5c5c5c;margin-top:24px">Encore Prime Furniture · Phone and WhatsApp: +91 93101 10595 · Monday to Saturday, 9 am to 6 pm</p>'; }
+  if (toClient) { h += '<p style="font-size:13px;color:#5c5c5c;margin-top:24px">Encore Prime Furniture · Phone and WhatsApp: +91 99532 71798 · Monday to Saturday, 9 am to 6 pm</p>'; }
   return h + '</div>';
 }
 
