@@ -13,7 +13,7 @@
  * Emails are built here from plain text values (all escaped), never from HTML sent by the page.
  * Deploy: Deploy > Manage deployments > edit > New version (the web address stays the same).
  */
-const TO = 'info@encoreprimefurniture.com';
+const TO = 'kushal@encoreprimefurniture.com'; // for now; change back to info@encoreprimefurniture.com later
 const FROM_NAME = 'Encore Prime Furniture';
 const FOLDER_NAME = 'Wardrobe planner - floor plans';
 const SAVED_NAME = 'Wardrobe planner - saved forms';
