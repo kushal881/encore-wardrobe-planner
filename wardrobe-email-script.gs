@@ -58,7 +58,7 @@ function submit(d, name, phone, email) {
   }
 
   const tag = ref + (rev > 1 ? ', revision ' + rev : '');
-  const head = [['Reference', tag], ['Name', name], ['Mobile', phone], ['Email', email], ['Site', city || '-'], ['Floor plan', fileUrl ? 'Attached and saved in Drive' : 'Not attached']];
+  const head = [['Reference', tag], ['Floor plan', fileUrl ? 'Attached and saved in Drive' : 'Not attached']];
   const intro = rev > 1 ? 'The client has sent changed answers. Earlier answers for this reference are in the Sheet.' : 'A new wardrobe planner form has come in.';
   GmailApp.sendEmail(TO, (rev > 1 ? 'Wardrobe form changed: ' : 'Wardrobe form: ') + name + (city ? ' - ' + city : '') + ' (' + tag + ')', intro + '\n\n' + text,
     { name: FROM_NAME, replyTo: email, htmlBody: html(intro, [{ h: 'Form', rows: head }].concat(report)), attachments: blob ? [blob] : [] });

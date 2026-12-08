@@ -1155,6 +1155,18 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 .wd-rep th, .wd-rep td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: var(--border-width) solid var(--color-divider); }
 .wd-rep thead th { background: var(--color-warm-white); font-size: var(--fs-label); font-weight: var(--fw-semibold); white-space: nowrap; }
 .wd-rep tbody th { width: 34%; font-weight: var(--fw-semibold); color: var(--text-muted); }
+/* v3: section bar */
+.wd-secs { display: flex; gap: 6px; list-style: none; margin: 0 0 var(--space-2); padding: 0; overflow-x: auto; scrollbar-width: none; }
+.wd-secs li { flex: none; margin: 0; }
+.wd-secs button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; font: inherit; font-size: var(--fs-label); font-weight: var(--fw-semibold); color: var(--text-muted); background: var(--color-warm-white); border: var(--border-width) solid var(--color-divider); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.wd-secs button span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-white); border: var(--border-width) solid var(--color-divider); font-size: 11px; }
+.wd-secs button.is-on { color: var(--text); background: var(--color-white); border-color: var(--color-charcoal); }
+.wd-secs button.is-on span { background: var(--accent, var(--color-yellow)); border-color: transparent; color: var(--color-charcoal); }
+.wd-secs button.is-done span { background: var(--color-charcoal); color: var(--color-white); border-color: transparent; }
+.wd-rep--room { margin-top: var(--space-5); padding-top: var(--space-2); border-top: 2px solid var(--color-charcoal); }
+.wd-rep--room h3 { font-size: var(--fs-intro); }
+.wd-rep th, .wd-rep td { word-break: normal; overflow-wrap: normal; hyphens: manual; }
+.wd-rep table { min-width: 100%; }
 
 :root{color-scheme:light}
 .wd-top{background:var(--color-white);border-bottom:1px solid var(--color-divider)}.wd-top .container{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}.wd-top a{font-weight:600;color:var(--text);text-decoration:none;white-space:nowrap}
@@ -1168,7 +1180,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 <section class="page-hero page-hero--tint page-hero--orange"><div class="container page-hero__inner"><p class="eyebrow"><span class="dot dot--orange" aria-hidden="true"></span>Wardrobe planner</p><h1>Plan your wardrobes</h1><p class="lead">Tell us who lives at home and what each person keeps. We design the inside of every wardrobe from your answers. Your answers stay saved on this device as you go.</p></div></section>
 <section class="section section--soft"><div class="container">
 <div class="wd" data-wardrobe>
-<div class="wd-rail"><div class="wd-rail__lab"><b data-step-name></b><span data-step-no></span></div><div class="wd-bar"><i data-bar></i></div></div>
+<div class="wd-rail"><ol class="wd-secs" data-secs aria-label="Sections"></ol><div class="wd-rail__lab"><b data-step-name></b><span data-step-no></span></div><div class="wd-bar"><i data-bar></i></div></div>
 <div class="form-card wd-view" data-view><noscript>Please turn on JavaScript to fill in the wardrobe planner.</noscript></div>
 <div class="wd-foot"><button type="button" class="button button--secondary" data-back>Back</button><button type="button" class="button button--primary" data-next>Next</button></div>
 </div>
@@ -1178,20 +1190,22 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 <script>window.encoreWardrobe={mode:'gas',endpoint:'https://script.google.com/macros/s/AKfycbz2oyRH3Sp_TynPqCWzTOoh8e-2aiMRx884rpnf7tDdSn6JbJz6LDmO2lSsjRuIhilhtw/exec',wa:'919310110595'};</script>
 <script>
 /**
- * Wardrobe planner: a step-by-step questionnaire for home wardrobes.
- * Order: your details > floors and rooms > family members > who uses each room > each member's clothes >
- * each member's shoes and accessories > per room: inside the wardrobe, lockers, fittings, shutters, loft > send.
+ * Wardrobe planner: a questionnaire for home wardrobes, in six sections:
+ *   1 Contact details · 2 Family · 3 Rooms · 4 Each person's things · 5 General rules · 6 Review and send.
+ * The client is asked only about the family, the rooms, each person's things and preferences, and a few rules
+ * for the whole home (suitcases, bedding, off-season clothes, wardrobe look). How many wardrobes each room gets,
+ * and their sizes, is worked out by Encore from the summary (a room-by-room design brief).
  * window.encoreWardrobe = { mode: 'gas' | 'preview', endpoint, wa }
  *   gas:     sends to a Google Apps Script web app (endpoint), which emails info@ and a copy to the client.
  *            After sending, answers are locked; a change needs a change request, which Encore is told about.
- *   preview: everything works except sending (for a host that cannot reach the endpoint).
+ *   preview: everything works except sending.
  * Answers are kept in localStorage on the client's device.
  */
 (function () {
 	const C = Object.assign({ mode: 'preview', wa: '919310110595' }, window.encoreWardrobe || {});
 	const root = document.querySelector('[data-wardrobe]');
 	if (!root) { return; }
-	const KEY = 'encore-wardrobe-form-v2';
+	const KEY = 'encore-wardrobe-form-v3';
 	const HSD = ['Hang', 'Shelf', 'Drawer'];
 	const L = {
 		man: [['Summer', 'Formal shirts', 'Hang'], ['Summer', 'Casual shirts', 'Hang'], ['Summer', 'T-shirts and polos', 'Shelf'], ['Summer', 'Kurtas', 'Hang'], ['Summer', 'Pyjamas, churidars', 'Shelf'], ['Summer', 'Formal trousers', 'Hang'], ['Summer', 'Jeans', 'Shelf'], ['Summer', 'Chinos, casual trousers', 'Shelf'], ['Summer', 'Shorts', 'Shelf'], ['Summer', 'Track pants, gym wear', 'Shelf'], ['Summer', 'Nightwear', 'Shelf'], ['Summer', 'Vests, innerwear', 'Drawer'], ['Summer', 'Socks (pairs)', 'Drawer'], ['Summer', 'Handkerchiefs', 'Drawer'], ['Winter', 'Suits', 'Hang'], ['Winter', 'Blazers', 'Hang'], ['Winter', 'Jackets', 'Hang'], ['Winter', 'Overcoats, long coats', 'Hang'], ['Winter', 'Sweaters, pullovers', 'Shelf'], ['Winter', 'Sweatshirts, hoodies', 'Shelf'], ['Winter', 'Thermals', 'Drawer'], ['Winter', 'Shawls', 'Shelf'], ['Winter', 'Mufflers, gloves', 'Drawer'], ['Occasion', 'Sherwanis, bandhgalas, achkans', 'Hang'], ['Occasion', 'Ethnic kurta sets', 'Hang'], ['Occasion', 'Nehru jackets, waistcoats', 'Hang']],
@@ -1213,15 +1227,17 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 		['Bags and others', 'F', 'Handbags, large', BAG, 'Shelf'], ['Bags and others', 'F', 'Handbags, small', BAG, 'Shelf'], ['Bags and others', 'F', 'Clutches', BAG, 'Shelf'], ['Bags and others', 'A', 'Backpacks, laptop bags', BAG, 'Shelf'], ['Bags and others', 'A', 'Caps, hats', BAG, 'Shelf'], ['Bags and others', 'F', 'Scarves, stoles', ['Hang', 'Shelf', 'Drawer with organiser'], 'Hang'],
 		['Bags and others', 'C', 'Toy boxes', ['Shelf', 'Not in wardrobe'], 'Shelf', 1], ['Bags and others', 'C', 'Books', ['Shelf', 'Not in wardrobe'], 'Shelf'], ['Bags and others', 'C', 'School bags', ['Shelf', 'Hang', 'Not in wardrobe'], 'Shelf']];
 	const ANYKEEP = ['Hang', 'Shelf', 'Drawer', 'Lockable drawer', 'Not in wardrobe'];
-	const RI = [['Bedsheet sets', ['Shelf', 'Loft']], ['Quilts, razais, blankets', ['Shelf', 'Loft']], ['Spare pillows', ['Shelf', 'Loft']], ['Towels', ['Shelf']], ['Suitcases, large', ['Loft', 'Not in wardrobe']], ['Suitcases, medium', ['Loft', 'Not in wardrobe']], ['Suitcases, cabin', ['Loft', 'Not in wardrobe']]];
-	const FIT = ['Tie rack', 'Belt rack', 'Pull-out tie and belt rack', 'Trouser pull-out', 'Saree pull-out', 'Jewellery tray (velvet)', 'Watch and accessories organiser', 'Pull-down hanging rod', 'Pull-out mirror', 'Laundry basket', 'Shoe rack inside', 'Ironing board space', 'Small pooja space', 'Study table or dresser next to the wardrobe'];
+	const FIT = ['Tie rack', 'Belt rack', 'Pull-out tie and belt rack', 'Trouser pull-out', 'Saree pull-out', 'Jewellery tray (velvet)', 'Watch and accessories organiser', 'Pull-down hanging rod', 'Pull-out mirror', 'Laundry basket', 'Small pooja space', 'Dresser or study table next to the wardrobe'];
+	const WHERE = ['In the loft', 'Inside the wardrobes', 'Separate storage, not in the wardrobes'];
+	const HOUSE = [['Suitcases, large', 'bags'], ['Suitcases, medium', 'bags'], ['Suitcases, cabin', 'bags'], ['Bedsheet sets', 'bed'], ['Quilts, razais, blankets', 'bed'], ['Spare pillows', 'bed'], ['Towels', 'bed']];
 	const SHUT = ['Laminate', 'Soft-touch (anti-fingerprint) laminate', 'Acrylic high gloss', 'PU paint, matt', 'PU paint, gloss', 'Wood veneer', 'Glass', 'Fluted glass', 'Mirror', 'Let Encore suggest'];
 	const REL = ['Self', 'Wife', 'Husband', 'Son', 'Daughter', 'Father', 'Mother', 'Grandfather', 'Grandmother', 'Daughter-in-law', 'Son-in-law', 'Brother', 'Sister', 'Other'];
 	const FLOORS = ['Basement', 'Ground floor', 'First floor', 'Second floor', 'Third floor'];
 	const ROOMS = ['Master bedroom', 'Bedroom 2', 'Bedroom 3', 'Kids room', 'Parents\' room', 'Guest room', 'Dressing room'];
+	const SECTIONS = ['Contact details', 'Family', 'Rooms', 'Each person\'s things', 'General rules', 'Review and send'];
 	const ACCENTS = ['yellow', 'cyan', 'blue', 'orange', 'green', 'red'];
 	const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-	const blank = () => ({ contact: {}, floors: [], rooms: [], members: [], have: {}, custom: {}, inside: {}, lockers: {}, fit: {}, fitx: {}, shut: {}, loft: {}, items: {}, season: '', future: '', notes: '', sent: null, editing: false });
+	const blank = () => ({ contact: {}, floors: [], rooms: [], members: [], have: {}, custom: {}, lockers: {}, fit: {}, special: {}, house: {}, rules: {}, look: {}, notes: '', sent: null, editing: false });
 	let S, step = 0, uid = Date.now(), busy = false;
 	try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { S = blank(); }
 	const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
@@ -1234,7 +1250,6 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 	const accFor = (m, f) => { const a = +m.age, kid = m.age !== undefined && m.age !== '' && a <= 17; return f === 'A' || (f === 'F' && m.gender === 'Female') || (f === 'M' && m.gender === 'Male') || (f === 'E' && a >= 65) || (f === 'C' && kid); };
 	const floorName = id => (S.floors.find(f => f.id === id) || {}).name || '';
 	const roomName = r => (S.floors.length > 1 && floorName(r.floor) ? floorName(r.floor) + ' · ' : '') + r.name;
-	const famRooms = () => S.rooms.filter(r => r.type === 'Family');
 	const roomUsers = r => S.members.filter(m => (r.users || []).includes(m.id));
 	const contactOk = () => { const c = S.contact; return c.name && c.phone && EMAIL.test(c.email || ''); };
 
@@ -1246,113 +1261,113 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 	const note = t => `<p class="wd-note">${t}</p>`;
 	const box = (title, body, action) => `<div class="wd-box"><div class="wd-box__head"><b>${title}</b>${action || ''}</div>${body}</div>`;
 	const page = (title, hint, body) => `<h2 class="h3">${title}</h2>${hint ? `<p class="wd-hint">${hint}</p>` : ''}${body}`;
+	const sub = t => `<h3 class="wd-season">${t}</h3>`;
 	const customRows = (m, sec) => { const list = (S.custom[m.id] || []).map((c, i) => [c, i]).filter(([c]) => c.sec === sec);
-		return `<h3 class="wd-season">Anything not in the list</h3>${list.map(([c, i]) => `<div class="wd-item wd-item--custom"><input type="text" aria-label="Item name" data-p="custom.${m.id}.${i}.name" value="${esc(c.name)}" placeholder="What is it?"><input type="number" inputmode="numeric" min="0" aria-label="How many" data-p="custom.${m.id}.${i}.n" value="${esc(c.n)}" placeholder="0">${seg(`custom.${m.id}.${i}.k`, 'Keep as', ANYKEEP, 0, 0, 1)}<button type="button" class="button--text" data-delcustom="${m.id}.${i}">Remove</button></div>`).join('')}
+		return `${sub('Anything not in the list')}${list.map(([c, i]) => `<div class="wd-item wd-item--custom"><input type="text" aria-label="Item name" data-p="custom.${m.id}.${i}.name" value="${esc(c.name)}" placeholder="What is it?"><input type="number" inputmode="numeric" min="0" aria-label="How many" data-p="custom.${m.id}.${i}.n" value="${esc(c.n)}" placeholder="0">${seg(`custom.${m.id}.${i}.k`, 'Keep as', ANYKEEP, 0, 0, 1)}<button type="button" class="button--text" data-delcustom="${m.id}.${i}">Remove</button></div>`).join('')}
 		<button type="button" class="button button--secondary wd-small" data-addcustom="${m.id}.${sec}">+ Add another item</button>`; };
 	const needGA = m => { const i = S.members.indexOf(m); return `${note('Tell us ' + esc(mname(m)) + '\'s gender and age, so we show the right list.')}${seg(`members.${i}.gender`, 'Gender', ['Male', 'Female'], 1)}${field(`members.${i}.age`, 'Age (years)', 'number', '', 'data-rrblur')}`; };
 
-	/* ---------- steps (rebuilt each time, because members and rooms change them) ---------- */
-	function steps() {
-		const s = [
-			['Your details', () => page('Your details', 'We email a copy of your answers to you. If you want to change them later, you can ask us from this page.',
-				`<div class="form__row">${field('contact.name', 'Your name *', 'text', '', 'autocomplete="name"')}${field('contact.phone', 'Mobile number *', 'tel', '', 'autocomplete="tel"')}</div>
-				${field('contact.email', 'Email *', 'email', '', 'autocomplete="email"')}${field('contact.site', 'Site address or area', 'text', 'e.g. Tower B, Sector 50, Gurugram')}
-				${seg('contact.plan', 'Do you have a floor plan of the home?', ['Yes, I will upload it at the end', 'Not yet'])}`), 'contact'],
-			['Floors and rooms', () => page('Floors and rooms', 'Add each floor of the home, then the rooms on it that need a wardrobe.',
-				`<div class="wd-chips">${FLOORS.map(f => `<button type="button" class="button button--secondary wd-small" data-addfloor="${esc(f)}">+ ${esc(f)}</button>`).join('')}</div>
-				<div class="wd-add"><input type="text" id="wd-newfloor" aria-label="Other floor name" placeholder="Other floor (e.g. Terrace)"><button type="button" class="button button--secondary" data-addfloor="">Add floor</button></div>
-				${!S.floors.length ? note('A flat on one floor? Add the floor it is on, or "Ground floor".') : ''}
-				${S.floors.map(f => box(esc(f.name), `${S.rooms.filter(r => r.floor === f.id).map(r => `<div class="wd-line"><span>${esc(r.name)}</span><button type="button" class="button--text" data-delroom="${r.id}">Remove</button></div>`).join('')}
-				<div class="wd-chips">${ROOMS.map(r => `<button type="button" class="button button--secondary wd-small" data-addroom="${f.id}" data-name="${esc(r)}">+ ${esc(r)}</button>`).join('')}</div>
-				<div class="wd-add"><input type="text" id="wd-newroom-${f.id}" aria-label="Other room name on ${esc(f.name)}" placeholder="Other room name"><button type="button" class="button button--secondary" data-addroom="${f.id}" data-name="">Add room</button></div>`,
-				`<button type="button" class="button--text" data-delfloor="${f.id}">Remove floor</button>`)).join('')}`)],
-			['Family members', () => page('Family members', 'Everyone who will keep clothes in the new wardrobes, and anyone joining the family soon.',
-				`${S.members.map((m, i) => box(esc(mname(m)), `<div class="form__row">${field(`members.${i}.name`, 'Name')}${sel(`members.${i}.rel`, REL, 'Relation')}</div>
-				${seg(`members.${i}.gender`, 'Gender', ['Male', 'Female'], 1)}
-				<div class="form__row">${field(`members.${i}.age`, 'Age (years)', 'number')}${field(`members.${i}.hcm`, 'Height in cm', 'number', 'e.g. 165')}</div>
-				<p class="wd-hint">Or height in feet and inches</p><div class="form__row">${field(`members.${i}.hft`, 'Feet', 'number')}${field(`members.${i}.hin`, 'Inches', 'number')}</div>
-				${seg(`members.${i}.married`, 'Married', ['Yes', 'No'])}${seg(`members.${i}.diff`, 'Finds it hard to', ['Nothing', 'Bend low', 'Reach high', 'Both'])}`,
-				`<button type="button" class="button--text" data-delm="${m.id}">Remove</button>`)).join('')}
-				<button type="button" class="button button--primary" data-addm>+ Add member</button>`)],
-			['Who uses each room', () => page('Who uses each room', 'For each room, choose who keeps clothes in its wardrobe.',
-				(!S.rooms.length ? note('Add rooms in step 2 first.') : '') + S.rooms.map(r => { const i = S.rooms.indexOf(r);
-				return box(esc(roomName(r)), seg(`rooms.${i}.type`, 'This room is', ['Family', 'Guest room', 'Store / domestic help'], 1)
-				+ (r.type === 'Family' ? (S.members.length ? `<fieldset class="seg"><legend>Members</legend><div class="seg__opts">${S.members.map(m => `<label><input type="checkbox" data-roomuser="${r.id}" value="${m.id}" ${(r.users || []).includes(m.id) ? 'checked' : ''}><span>${esc(mname(m))}</span></label>`).join('')}</div></fieldset>` : note('Add family members in step 3 first.'))
-				+ ((r.users || []).length > 1 ? seg(`rooms.${i}.share`, 'If shared', ['Separate section for each', 'Fully shared']) : '') : '')); }).join(''))]
-		];
+	/* ---------- the form: sections, each with one or more pages ---------- */
+	function pages() {
+		const P = [];
+		const add = (sec, name, fn, tag) => P.push({ sec, name, fn, tag });
+		add(0, 'Contact details', () => page('Contact details', 'We email a copy of your answers to you. If you want to change them later, you can ask us from this page.',
+			`<div class="form__row">${field('contact.name', 'Your name *', 'text', '', 'autocomplete="name"')}${field('contact.phone', 'Mobile number *', 'tel', '', 'autocomplete="tel"')}</div>
+			${field('contact.email', 'Email *', 'email', '', 'autocomplete="email"')}${field('contact.site', 'Site address or area', 'text', 'e.g. Tower B, Sector 50, Gurugram')}
+			${seg('contact.plan', 'Do you have a floor plan of the home?', ['Yes, I will upload it at the end', 'Not yet'])}`), 'contact');
+		add(1, 'Family', () => page('Family information', 'Everyone who will keep clothes in the new wardrobes, and anyone joining the family soon.',
+			`${S.members.map((m, i) => box(esc(mname(m)), `<div class="form__row">${field(`members.${i}.name`, 'Name')}${sel(`members.${i}.rel`, REL, 'Relation')}</div>
+			${seg(`members.${i}.gender`, 'Gender', ['Male', 'Female'], 1)}
+			<div class="form__row">${field(`members.${i}.age`, 'Age (years)', 'number')}${field(`members.${i}.hcm`, 'Height in cm', 'number', 'e.g. 165')}</div>
+			<p class="wd-hint">Or height in feet and inches</p><div class="form__row">${field(`members.${i}.hft`, 'Feet', 'number')}${field(`members.${i}.hin`, 'Inches', 'number')}</div>
+			${seg(`members.${i}.married`, 'Married', ['Yes', 'No'])}${seg(`members.${i}.diff`, 'Finds it hard to', ['Nothing', 'Bend low', 'Reach high', 'Both'])}`,
+			`<button type="button" class="button--text" data-delm="${m.id}">Remove</button>`)).join('')}
+			<button type="button" class="button button--primary" data-addm>+ Add a family member</button>`));
+		add(2, 'Floors and rooms', () => page('Floors and rooms', 'Add each floor of the home, then the rooms on it that need a wardrobe.',
+			`<div class="wd-chips">${FLOORS.map(f => `<button type="button" class="button button--secondary wd-small" data-addfloor="${esc(f)}">+ ${esc(f)}</button>`).join('')}</div>
+			<div class="wd-add"><input type="text" id="wd-newfloor" aria-label="Other floor name" placeholder="Other floor (e.g. Terrace)"><button type="button" class="button button--secondary" data-addfloor="">Add floor</button></div>
+			${!S.floors.length ? note('A flat on one floor? Add the floor it is on, or "Ground floor".') : ''}
+			${S.floors.map(f => box(esc(f.name), `${S.rooms.filter(r => r.floor === f.id).map(r => `<div class="wd-line"><span>${esc(r.name)}</span><button type="button" class="button--text" data-delroom="${r.id}">Remove</button></div>`).join('')}
+			<div class="wd-chips">${ROOMS.map(r => `<button type="button" class="button button--secondary wd-small" data-addroom="${f.id}" data-name="${esc(r)}">+ ${esc(r)}</button>`).join('')}</div>
+			<div class="wd-add"><input type="text" id="wd-newroom-${f.id}" aria-label="Other room name on ${esc(f.name)}" placeholder="Other room name"><button type="button" class="button button--secondary" data-addroom="${f.id}" data-name="">Add room</button></div>`,
+			`<button type="button" class="button--text" data-delfloor="${f.id}">Remove floor</button>`)).join('')}`));
+		add(2, 'Who uses each room', () => page('Who uses each room', 'For each room, choose who keeps clothes in its wardrobe. If you know the space for the wardrobe, add it; otherwise we measure it at the site.',
+			(!S.rooms.length ? note('Add rooms on the previous page first.') : '') + S.rooms.map(r => { const i = S.rooms.indexOf(r);
+			return box(esc(roomName(r)), seg(`rooms.${i}.type`, 'This room is', ['Family', 'Guest room', 'Store / domestic help'], 1)
+			+ (r.type === 'Family' ? (S.members.length ? `<fieldset class="seg"><legend>Who uses it</legend><div class="seg__opts">${S.members.map(m => `<label><input type="checkbox" data-roomuser="${r.id}" value="${m.id}" ${(r.users || []).includes(m.id) ? 'checked' : ''}><span>${esc(mname(m))}</span></label>`).join('')}</div></fieldset>` : note('Add family members in section 2 first.'))
+			+ ((r.users || []).length > 1 ? seg(`rooms.${i}.share`, 'If shared', ['Separate section for each', 'Fully shared']) : '') : '')
+			+ `<div class="form__row">${field(`rooms.${i}.wall`, 'Wall length for the wardrobe (if known)', 'text', 'e.g. 10 ft or 3000 mm')}${field(`rooms.${i}.ceiling`, 'Ceiling height (if known)', 'text', 'e.g. 10 ft')}</div>`); }).join('')));
 		S.members.forEach(m => {
-			s.push([mname(m) + ': clothes', () => { const l = listOf(m); return page(esc(mname(m)) + ': clothes', 'Write how many pieces there are today, and choose how each is kept. Leave 0 for what is not there.',
-				!l ? needGA(m) : `<p class="wd-hint">List: ${LN[l]}</p>` + ['Summer', 'Winter', 'Occasion'].map(se => `<h3 class="wd-season">${se === 'Occasion' ? 'Occasion wear' : se + ' clothes'}</h3>` + L[l].filter(x => x[0] === se).map(x => { const k = l + ':' + slug(x[1]); return count(`have.${m.id}.${k}.n`, `have.${m.id}.${k}.k`, HSD, x[2], x[1]); }).join('')).join('') + customRows(m, 'clothes')); }]);
-			s.push([mname(m) + ': shoes and accessories', () => { if (!listOf(m)) { return page(esc(mname(m)) + ': shoes and accessories', '', needGA(m)); }
-				const groups = [...new Set(ACC.map(a => a[0]))];
-				return page(esc(mname(m)) + ': shoes and accessories', 'How many, and how they are kept. A shoe drawer, a tie or belt rack and a lockable drawer are all possible.',
-				groups.map(g => { const rows = ACC.filter(a => a[0] === g && accFor(m, a[1])); return rows.length ? `<h3 class="wd-season">${g}</h3>` + rows.map(a => { const k = 'acc:' + slug(a[2]); return count(`have.${m.id}.${k}.n`, `have.${m.id}.${k}.k`, a[3], a[4], a[2], a[5] ? field(`have.${m.id}.${k}.z`, 'Largest one, size in cm (W x H x D)', 'text', 'e.g. 30 x 10 x 20') : ''); }).join('') : ''; }).join('') + customRows(m, 'acc')); }]);
-		});
-		famRooms().forEach(r => {
-			const p = `inside.${r.id}`, users = roomUsers(r).map(mname);
-			s.push([roomName(r) + ': inside the wardrobe', () => page(esc(roomName(r)) + ': inside the wardrobe', users.length ? 'For ' + esc(users.join(', ')) + '.' : '',
-				seg(p + '.shoe', 'Shoe drawer at the bottom', ['Yes', 'No']) + seg(p + '.light', 'Lights inside (switch on when the shutter opens)', ['Yes', 'No']) + seg(p + '.colour', 'Colour inside', ['White', 'Same as the shutters', 'Wood finish', 'Let Encore suggest'])
-				+ '<h3 class="wd-sub">Lockers and lockable drawers</h3><p class="wd-hint">Add as many as you need: a lockable drawer for wallets, watches, cards and jewellery, a hidden locker, or a safe.</p>'
-				+ (S.lockers[r.id] || []).map((k, i) => { const q = `lockers.${r.id}.${i}`;
-					return box('Locker ' + (i + 1), (users.length > 1 ? seg(q + '.who', 'For', users) : '') + seg(q + '.type', 'Type', ['Lockable drawer', 'Hidden locker drawer', 'Locker box with its own door', 'Electronic safe'], 1)
+			add(3, mname(m) + ': clothes', () => { const l = listOf(m); return page(esc(mname(m)) + ': clothes', 'How many pieces there are today, and how each is kept. Leave 0 for what is not there.',
+				!l ? needGA(m) : `<p class="wd-hint">List: ${LN[l]}</p>` + ['Summer', 'Winter', 'Occasion'].map(se => sub(se === 'Occasion' ? 'Occasion wear' : se + ' clothes') + L[l].filter(x => x[0] === se).map(x => { const k = l + ':' + slug(x[1]); return count(`have.${m.id}.${k}.n`, `have.${m.id}.${k}.k`, HSD, x[2], x[1]); }).join('')).join('') + customRows(m, 'clothes')); });
+			add(3, mname(m) + ': accessories and preferences', () => { if (!listOf(m)) { return page(esc(mname(m)) + ': accessories and preferences', '', needGA(m)); }
+				const groups = [...new Set(ACC.map(a => a[0]))], lk = S.lockers[m.id] || [];
+				return page(esc(mname(m)) + ': accessories and preferences', 'Shoes, accessories and how they are kept, then lockers and fittings for ' + esc(mname(m)) + '.',
+				groups.map(g => { const rows = ACC.filter(a => a[0] === g && accFor(m, a[1])); return rows.length ? sub(g) + rows.map(a => { const k = 'acc:' + slug(a[2]); return count(`have.${m.id}.${k}.n`, `have.${m.id}.${k}.k`, a[3], a[4], a[2], a[5] ? field(`have.${m.id}.${k}.z`, 'Largest one, size in cm (W x H x D)', 'text', 'e.g. 30 x 10 x 20') : ''); }).join('') : ''; }).join('') + customRows(m, 'acc')
+				+ sub('Lockers') + '<p class="wd-hint">A lockable drawer for wallets, watches, cards and jewellery, a hidden locker or a safe. Add as many as needed.</p>'
+				+ lk.map((k, i) => { const q = `lockers.${m.id}.${i}`;
+					return box('Locker ' + (i + 1), seg(q + '.type', 'Type', ['Lockable drawer', 'Hidden locker drawer', 'Locker box with its own door', 'Electronic safe'], 1)
 					+ seg(q + '.what', 'What goes in', ['Wallets', 'Cards', 'Watches', 'Jewellery', 'Cash', 'Documents', 'Other'], 0, 1)
 					+ seg(q + '.later', 'Inside size', ['I will give the size now', 'Tell us the size later'], 1)
 					+ (k.later === 'I will give the size now' ? `<div class="wd-three">${field(q + '.w', 'Width (cm)', 'number')}${field(q + '.h', 'Height (cm)', 'number')}${field(q + '.d', 'Depth (cm)', 'number')}</div>` : '')
 					+ (k.type === 'Electronic safe' ? field(q + '.safe', 'Safe brand and model, if chosen') : '') + seg(q + '.lock', 'Lock', ['Key', 'Number lock', 'Fingerprint (safe only)']),
-					`<button type="button" class="button--text" data-dellocker="${r.id}.${i}">Remove</button>`); }).join('')
-				+ `<button type="button" class="button button--secondary wd-small" data-addlocker="${r.id}">+ Add a locker</button>`)]);
-			s.push([roomName(r) + ': fittings', () => page(esc(roomName(r)) + ': special fittings', 'Choose any fittings you would like in this wardrobe.',
-				seg(`fit.${r.id}`, 'Fittings', FIT, 0, 1, 1) + field(`fitx.${r.id}`, 'Anything else you would like inside', 'text', 'e.g. a hidden compartment, hooks for bags'))]);
-			s.push([roomName(r) + ': shutters', () => { const q = `shut.${r.id}`, o = get(q) || {}, first = famRooms()[0];
-				return page(esc(roomName(r)) + ': shutters', 'The doors of the wardrobe: their material, how they open and the handles.',
-				(r !== first ? `<p><button type="button" class="button button--secondary wd-small" data-copyshut="${r.id}">Same as ${esc(roomName(first))}</button></p>` : '')
-				+ seg(q + '.mat', 'Shutter material (choose one or more)', SHUT, 1, 1)
-				+ ((o.mat || []).some(x => /glass|mirror/i.test(x)) ? field(q + '.glasswhere', 'Where do you want glass or mirror?', 'text', 'e.g. only on the handbag section') : '')
-				+ seg(q + '.open', 'How should they open?', ['Hinged', 'Sliding', 'Let Encore suggest']) + seg(q + '.handle', 'Handles', ['With handles', 'Handle-free profile', 'Push to open', 'Let Encore suggest'])
-				+ field(q + '.look', 'Colour or look you have in mind', 'text', 'e.g. light oak with beige soft-touch, or a picture you will send')); }]);
-			s.push([roomName(r) + ': loft and room storage', () => page(esc(roomName(r)) + ': loft and room storage', 'Bedding, towels and suitcases kept in this room\'s wardrobe.',
-				seg(`loft.${r.id}`, 'Loft (top storage up to the ceiling)', ['Yes', 'No', 'Let Encore suggest']) + RI.map(x => { const k = slug(x[0]); return count(`items.${r.id}.${k}.n`, `items.${r.id}.${k}.k`, x[1], x[1][0], x[0]); }).join(''))]);
+					`<button type="button" class="button--text" data-dellocker="${m.id}.${i}">Remove</button>`); }).join('')
+				+ `<button type="button" class="button button--secondary wd-small" data-addlocker="${m.id}">+ Add a locker</button>`
+				+ sub('Fittings ' + esc(mname(m)) + ' would like') + seg(`fit.${m.id}`, 'Fittings', FIT, 0, 1, 1)
+				+ field(`special.${m.id}`, 'Anything special for ' + esc(mname(m)), 'text', 'e.g. full-length hanging for lehengas, a hook for bags')); });
 		});
-		S.rooms.filter(r => r.type && r.type !== 'Family').forEach(r => s.push([roomName(r), () => page(esc(roomName(r)), r.type === 'Guest room' ? 'A guest wardrobe: mostly hanging space and shelves.' : 'Storage with fixed shelves.',
-			seg(`shut.${r.id}.mat`, 'Shutter material', SHUT, 0, 1) + seg(`loft.${r.id}`, 'Loft (top storage up to the ceiling)', ['Yes', 'No', 'Let Encore suggest']) + RI.map(x => { const k = slug(x[0]); return count(`items.${r.id}.${k}.n`, `items.${r.id}.${k}.k`, x[1], x[1][0], x[0]); }).join(''))]));
-		s.push(['Off-season and future', () => page('Off-season clothes and future space', '', seg('season', 'Where do the off-season clothes go?', ['Same place all year', 'Loft', 'Top shelves of the wardrobe', 'Kept elsewhere, not in the wardrobe']) + seg('future', 'Extra space for the future', ['None', '10%', '25%']))]);
-		s.push(['Anything else', () => page('Anything else we should know?', 'Optional.', `<p><label for="wd-notes">Notes</label><textarea id="wd-notes" data-p="notes" rows="6">${esc(S.notes)}</textarea></p>`)]);
-		s.push(['Review and send', reviewStep]);
-		return s;
+		add(4, 'Household things', () => page('Household things', 'One rule for the whole home: how many there are and where they should go.',
+			sub('Suitcases') + HOUSE.filter(h => h[1] === 'bags').map(h => count(`house.${slug(h[0])}`, '', null, '', h[0])).join('') + seg('rules.bags', 'Where should the suitcases go?', WHERE)
+			+ sub('Bedding and towels') + HOUSE.filter(h => h[1] === 'bed').map(h => count(`house.${slug(h[0])}`, '', null, '', h[0])).join('') + seg('rules.bed', 'Where should the bedding and towels go?', WHERE)
+			+ sub('Off-season clothes') + seg('rules.season', 'Where should winter clothes go in summer (and summer clothes in winter)?', ['Same place all year', 'In the loft', 'Top shelves of the wardrobes', 'Kept elsewhere'])
+			+ sub('Future') + seg('rules.future', 'Extra space for the future', ['None', '10%', '25%'])));
+		add(4, 'Wardrobe look', () => { const o = S.look || {};
+			return page('Wardrobe look', 'For the whole home. If one room should be different, write it on the next page.',
+			seg('look.mat', 'Shutter material (choose one or more)', SHUT, 1, 1)
+			+ ((o.mat || []).some(x => /glass|mirror/i.test(x)) ? field('look.glasswhere', 'Where do you want glass or mirror?', 'text', 'e.g. only on the handbag sections') : '')
+			+ seg('look.open', 'How should the shutters open?', ['Hinged', 'Sliding', 'Let Encore suggest']) + seg('look.handle', 'Handles', ['With handles', 'Handle-free profile', 'Push to open', 'Let Encore suggest'])
+			+ seg('look.inside', 'Colour inside the wardrobes', ['White', 'Same as the shutters', 'Wood finish', 'Let Encore suggest']) + seg('look.light', 'Lights inside (switch on when a shutter opens)', ['Yes', 'No'])
+			+ seg('look.loft', 'Lofts (storage up to the ceiling)', ['Yes', 'No', 'Let Encore suggest']) + field('look.colour', 'Colour or look you have in mind', 'text', 'e.g. light oak with beige soft-touch, or a picture you will send')); });
+		add(4, 'Anything else', () => page('Anything else we should know?', 'Optional.', `<p><label for="wd-notes">Notes</label><textarea id="wd-notes" data-p="notes" rows="6">${esc(S.notes)}</textarea></p>`));
+		add(5, 'Review and send', reviewStep);
+		return P;
 	}
 
-	/* ---------- summary: one structure, shown on the page and sent for the email ---------- */
+	/* ---------- summary: a room-by-room design brief, shown on the page and sent for the email ---------- */
 	const heightTxt = m => (m.hcm ? m.hcm + ' cm' : m.hft ? m.hft + ' ft ' + (m.hin || 0) + ' in' : '');
+	function personRows(m) {
+		const l = listOf(m), h = S.have[m.id] || {}, rows = [];
+		if (l) { L[l].forEach(x => { const v = h[l + ':' + slug(x[1])]; if (v && +v.n > 0) { rows.push([x[1], x[0], v.n, v.k]); } }); }
+		ACC.forEach(a => { const v = h['acc:' + slug(a[2])]; if (v && +v.n > 0) { rows.push([a[2] + (v.z ? ' (largest ' + v.z + ')' : ''), a[0], v.n, v.k]); } });
+		(S.custom[m.id] || []).forEach(x => { if (x.name && +x.n > 0) { rows.push([x.name, 'Added by client', x.n, x.k || '']); } });
+		(S.lockers[m.id] || []).forEach((k, n) => rows.push(['Locker ' + (n + 1) + ': ' + (k.type || ''), [(k.what || []).length ? 'for ' + k.what.join(', ').toLowerCase() : '', k.later === 'I will give the size now' ? `inside ${k.w || '?'} x ${k.h || '?'} x ${k.d || '?'} cm` : 'size later', k.safe, k.lock ? k.lock.toLowerCase() : ''].filter(Boolean).join(', '), 1, 'Locker']));
+		if ((S.fit[m.id] || []).length) { rows.push(['Fittings wanted', S.fit[m.id].join(', '), '', '']); }
+		if (S.special[m.id]) { rows.push(['Special', S.special[m.id], '', '']); }
+		return rows;
+	}
 	function report() {
-		const R = [], c = S.contact, v0 = v => v || '';
-		R.push({ h: 'Your details', rows: [['Name', c.name], ['Mobile', c.phone], ['Email', c.email], ['Site', c.site], ['Floor plan', c.plan]].filter(r => r[1]) });
+		const R = [], c = S.contact, v0 = v => v || '', ru = S.rules || {}, lk = S.look || {};
+		R.push({ h: 'Contact details', rows: [['Name', c.name], ['Mobile', c.phone], ['Email', c.email], ['Site', c.site], ['Floor plan', c.plan]].filter(r => r[1]) });
 		R.push({ h: 'Family', cols: ['Name', 'Relation', 'Gender', 'Age', 'Height', 'Married', 'Finds it hard to'], rows: S.members.map(m => [mname(m), v0(m.rel), v0(m.gender), v0(m.age), heightTxt(m), v0(m.married), m.diff && m.diff !== 'Nothing' ? m.diff : '']) });
-		R.push({ h: 'Rooms', cols: ['Floor', 'Room', 'Type', 'Used by'], rows: S.rooms.map(r => [floorName(r.floor), r.name, v0(r.type), r.type === 'Family' ? roomUsers(r).map(mname).join(', ') + (r.share && (r.users || []).length > 1 ? ' (' + r.share.toLowerCase() + ')' : '') : '']) });
-		S.members.forEach(m => { const l = listOf(m), h = S.have[m.id] || {}, rows = [];
-			if (l) { L[l].forEach(x => { const v = h[l + ':' + slug(x[1])]; if (v && +v.n > 0) { rows.push([x[1], x[0], v.n, v.k]); } }); }
-			ACC.forEach(a => { const v = h['acc:' + slug(a[2])]; if (v && +v.n > 0) { rows.push([a[2] + (v.z ? ' (largest ' + v.z + ')' : ''), a[0], v.n, v.k]); } });
-			(S.custom[m.id] || []).forEach(x => { if (x.name && +x.n > 0) { rows.push([x.name, 'Added by client', x.n, v0(x.k)]); } });
-			R.push({ h: mname(m) + (l ? ' (' + LN[l] + ')' : ''), cols: ['Item', 'Type', 'How many', 'Keep as'], rows }); });
-		S.rooms.forEach(r => { const rows = [], i = S.inside[r.id] || {}, sh = S.shut[r.id] || {}, it = S.items[r.id] || {};
-			if (r.type === 'Family') { rows.push(['Used by', roomUsers(r).map(mname).join(', ')]); } else { rows.push(['Room type', v0(r.type)]); }
-			if (i.shoe) { rows.push(['Shoe drawer', i.shoe]); } if (i.light) { rows.push(['Lights inside', i.light]); } if (i.colour) { rows.push(['Colour inside', i.colour]); }
-			(S.lockers[r.id] || []).forEach((k, n) => rows.push(['Locker ' + (n + 1), [k.type, k.who ? 'for ' + k.who : '', (k.what || []).length ? 'holds ' + k.what.join(', ').toLowerCase() : '', k.later === 'I will give the size now' ? `inside ${k.w || '?'} x ${k.h || '?'} x ${k.d || '?'} cm` : 'size to be given later', k.safe, k.lock ? k.lock.toLowerCase() : ''].filter(Boolean).join(', ')]));
-			if ((S.fit[r.id] || []).length) { rows.push(['Fittings', S.fit[r.id].join(', ')]); } if (S.fitx[r.id]) { rows.push(['Other inside', S.fitx[r.id]]); }
-			if ((sh.mat || []).length) { rows.push(['Shutter material', sh.mat.join(', ')]); } if (sh.glasswhere) { rows.push(['Glass or mirror on', sh.glasswhere]); }
-			if (sh.open) { rows.push(['Opening', sh.open]); } if (sh.handle) { rows.push(['Handles', sh.handle]); } if (sh.look) { rows.push(['Colour or look', sh.look]); }
-			if (S.loft[r.id]) { rows.push(['Loft', S.loft[r.id]]); }
-			RI.forEach(x => { const v = it[slug(x[0])]; if (v && +v.n > 0) { rows.push([x[0], v.n + (v.k ? ', ' + v.k.toLowerCase() : '')]); } });
-			R.push({ h: 'Wardrobe: ' + roomName(r), rows }); });
-		R.push({ h: 'Other', rows: [['Off-season clothes', S.season], ['Future space', S.future], ['Notes', S.notes]].filter(r => r[1]) });
+		const house = HOUSE.map(h => [h[0], S.house[slug(h[0])]]).filter(r => +r[1] > 0);
+		R.push({ h: 'General rules for the whole home', rows: [...house, ['Suitcases go', ru.bags], ['Bedding and towels go', ru.bed], ['Off-season clothes', ru.season], ['Future space', ru.future],
+			['Shutter material', (lk.mat || []).join(', ')], ['Glass or mirror on', lk.glasswhere], ['Shutters open', lk.open], ['Handles', lk.handle], ['Colour inside', lk.inside], ['Lights inside', lk.light], ['Lofts', lk.loft], ['Colour or look', lk.colour], ['Notes', S.notes]].filter(r => r[1]) });
+		S.rooms.forEach(r => {
+			const users = roomUsers(r);
+			R.push({ h: 'Room: ' + roomName(r), rows: [['Floor', floorName(r.floor)], ['Room type', v0(r.type)], ['Used by', users.map(mname).join(', ')], ['Shared as', (r.users || []).length > 1 ? v0(r.share) : ''], ['Wall length for the wardrobe', r.wall], ['Ceiling height', r.ceiling]].filter(x => x[1]) });
+			users.forEach(m => R.push({ h: roomName(r) + ' · ' + mname(m) + (listOf(m) ? ' (' + LN[listOf(m)] + ', ' + v0(m.age) + (heightTxt(m) ? ', ' + heightTxt(m) : '') + ')' : ''), cols: ['Item', 'Type', 'How many', 'Keep as'], rows: personRows(m) }));
+		});
+		S.members.filter(m => !S.rooms.some(r => (r.users || []).includes(m.id))).forEach(m => R.push({ h: 'No room chosen yet · ' + mname(m), cols: ['Item', 'Type', 'How many', 'Keep as'], rows: personRows(m) }));
 		return R.filter(sec => sec.rows.length);
 	}
-	const reportHtml = R => R.map(sec => `<section class="wd-rep"><h3>${esc(sec.h)}</h3><div class="wd-rep__scroll"><table>${sec.cols ? `<thead><tr>${sec.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${sec.rows.map(r => `<tr>${r.map((v, j) => (!sec.cols && j === 0 ? `<th>${esc(v)}</th>` : `<td>${esc(v)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div></section>`).join('');
-	const reportText = R => R.map(sec => sec.h.toUpperCase() + '\n' + (sec.cols ? sec.cols.join(' | ') + '\n' : '') + sec.rows.map(r => r.join(sec.cols ? ' | ' : ': ')).join('\n')).join('\n\n');
+	const reportHtml = R => R.map(sec => `<section class="wd-rep${/^Room: /.test(sec.h) ? ' wd-rep--room' : ''}"><h3>${esc(sec.h)}</h3><div class="wd-rep__scroll"><table>${sec.cols ? `<thead><tr>${sec.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${sec.rows.map(r => `<tr>${r.map((v, j) => (!sec.cols && j === 0 ? `<th>${esc(v)}</th>` : `<td>${esc(v)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div></section>`).join('');
+	const reportText = R => 'WARDROBE DESIGN BRIEF (Encore wardrobe planner)\nDesign the wardrobes room by room: how many wardrobes each room gets and their sizes, from each person\'s things below and the general rules.\n\n'
+		+ R.map(sec => '## ' + sec.h + '\n' + (sec.cols ? sec.cols.join(' | ') + '\n' : '') + sec.rows.map(r => '- ' + (sec.cols ? r.map(x => (x === '' ? '-' : x)).join(' | ') : r.join(': '))).join('\n')).join('\n\n');
 
 	function reviewStep() {
 		const c = S.contact;
-		if (!contactOk()) { return page('Almost done', '', note('Please add your name, mobile number and email in step 1, so we can send you a copy.') + '<button type="button" class="button button--primary" data-go="0">Go to step 1</button>'); }
-		return page(S.editing ? 'Send your changed answers' : 'Check and send your answers', 'Check everything below. Add your floor plan if you have one, then send. A copy comes to ' + esc(c.email) + '.',
+		if (!contactOk()) { return page('Almost done', '', note('Please add your name, mobile number and email in section 1, so we can send you a copy.') + '<button type="button" class="button button--primary" data-go="0">Go to contact details</button>'); }
+		return page(S.editing ? 'Send your changed answers' : 'Check and send your answers', 'Check the summary below, room by room. Add your floor plan if you have one, then send. A copy comes to ' + esc(c.email) + '.',
 			`<p class="form__hp" aria-hidden="true"><label>Leave empty <input type="text" id="wd-hp" tabindex="-1" autocomplete="off"></label></p>
 			<p><label for="wd-file">Floor plan (optional: PDF, DWG or a photo, up to 10 MB)</label><input id="wd-file" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png"></p>
 			<button type="button" class="button button--primary" data-send>${S.editing ? 'Send changed answers' : 'Send my answers'}</button><div data-status aria-live="polite"></div>
@@ -1361,7 +1376,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 	function sentView() {
 		const s = S.sent;
 		return page('Your answers have reached us', `Reference ${esc(s.ref)}${s.rev > 1 ? ', revision ' + esc(s.rev) : ''}, sent on ${esc(s.at)}. A copy went to ${esc(S.contact.email)}. We will call you on ${esc(S.contact.phone)}.`,
-			`${box('Want to change something?', `<p class="wd-hint">Tell us what you want to change. We are told about your request, and the form opens again for your changes.</p><p><label for="wd-why">What would you like to change?</label><textarea id="wd-why" rows="3" placeholder="e.g. add a locker in the master bedroom"></textarea></p><button type="button" class="button button--primary" data-askedit>Ask to change my answers</button><div data-status aria-live="polite"></div>`)}
+			`${box('Want to change something?', `<p class="wd-hint">Tell us what you want to change. We are told about your request, and the form opens again for your changes.</p><p><label for="wd-why">What would you like to change?</label><textarea id="wd-why" rows="3" placeholder="e.g. add a locker for Priya"></textarea></p><button type="button" class="button button--primary" data-askedit>Ask to change my answers</button><div data-status aria-live="polite"></div>`)}
 			<div class="wd-report">${reportHtml(report())}</div>`);
 	}
 
@@ -1398,25 +1413,29 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 	const view = root.querySelector('[data-view]');
 	const el = n => root.querySelector(`[data-${n}]`);
 	function render() {
-		const locked = S.sent && !S.editing, all = steps();
-		if (step >= all.length) { step = all.length - 1; }
-		const s = all[step];
-		root.style.setProperty('--accent', `var(--color-${ACCENTS[step % ACCENTS.length]})`);
-		view.innerHTML = (S.editing ? note(`You are changing your answers (reference ${esc(S.sent.ref)}). Send them again at the end.`) : '') + (locked ? sentView() : s[1]());
-		el('step-name').textContent = locked ? 'Sent' : s[0];
-		el('step-no').textContent = locked ? '' : `Step ${step + 1} of ${all.length}`;
-		el('bar').style.width = locked ? '100%' : ((step + 1) / all.length * 100) + '%';
+		const locked = S.sent && !S.editing, P = pages();
+		if (step >= P.length) { step = P.length - 1; }
+		const p = P[step], inSec = P.filter(x => x.sec === p.sec), k = inSec.indexOf(p);
+		root.style.setProperty('--accent', `var(--color-${ACCENTS[p.sec % ACCENTS.length]})`);
+		const secs = el('secs');
+		if (secs) { secs.innerHTML = SECTIONS.map((t, i) => `<li><button type="button" data-sec="${i}" class="${i === p.sec && !locked ? 'is-on' : i < p.sec || locked ? 'is-done' : ''}" ${locked ? 'disabled' : ''} aria-current="${i === p.sec ? 'step' : 'false'}"><span>${i + 1}</span>${esc(t)}</button></li>`).join('');  const on = secs.querySelector('.is-on'); if (on) { secs.scrollLeft = on.offsetLeft - 16; } }
+		view.innerHTML = (S.editing ? note(`You are changing your answers (reference ${esc(S.sent.ref)}). Send them again at the end.`) : '') + (locked ? sentView() : p.fn());
+		el('step-name').textContent = locked ? 'Sent' : `${p.sec + 1}. ${SECTIONS[p.sec]}`;
+		el('step-no').textContent = locked || inSec.length < 2 ? '' : `Page ${k + 1} of ${inSec.length}`;
+		el('bar').style.width = locked ? '100%' : ((p.sec + (k + 1) / inSec.length) / SECTIONS.length * 100) + '%';
 		el('back').hidden = locked || step === 0;
-		el('next').hidden = locked || step === all.length - 1;
-		el('next').textContent = step === all.length - 2 ? 'Review' : 'Next';
+		el('next').hidden = locked || step === P.length - 1;
+		const nx = P[step + 1];
+		el('next').textContent = !nx ? 'Next' : nx.sec !== p.sec ? 'Next: ' + SECTIONS[nx.sec] : 'Next';
 	}
 	function go(n) {
-		const all = steps();
-		if (n > step && all[step][2] === 'contact' && !contactOk()) { view.querySelector('.wd-err')?.remove(); view.insertAdjacentHTML('beforeend', '<p class="form__error wd-err" role="alert">Please add your name, mobile number and a valid email, so we can send you a copy.</p>'); return; }
-		step = Math.max(0, Math.min(all.length - 1, n)); render(); root.scrollIntoView({ block: 'start' });
+		const P = pages();
+		if (n > step && P[step].tag === 'contact' && !contactOk()) { view.querySelector('.wd-err')?.remove(); view.insertAdjacentHTML('beforeend', '<p class="form__error wd-err" role="alert">Please add your name, mobile number and a valid email, so we can send you a copy.</p>'); return; }
+		step = Math.max(0, Math.min(P.length - 1, n)); render(); root.scrollIntoView({ block: 'start' });
 	}
 	el('back').addEventListener('click', () => go(step - 1));
 	el('next').addEventListener('click', () => go(step + 1));
+	root.addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) { return; } const P = pages(), i = P.findIndex(x => x.sec === +b.dataset.sec); if (i >= 0 && (i <= step || contactOk())) { go(i); } else if (i > step) { go(step + 1); } });
 	view.addEventListener('input', e => { const t = e.target, p = t.dataset.p; if (!p || t.type === 'radio' || t.type === 'checkbox') { return; } put(p, t.value); });
 	view.addEventListener('change', e => { const t = e.target, p = t.dataset.p;
 		if (t.dataset.roomuser != null) { const r = S.rooms.find(x => x.id === +t.dataset.roomuser), id = +t.value; r.users = t.checked ? [...(r.users || []), id] : (r.users || []).filter(x => x !== id); save(); render(); return; }
@@ -1433,8 +1452,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 		if (d.addcustom != null) { const [mid, sec] = d.addcustom.split('.'); (S.custom[mid] = S.custom[mid] || []).push({ sec, name: '', n: '', k: 'Shelf' }); save(); render(); return; }
 		if (d.delcustom != null) { const [mid, i] = d.delcustom.split('.'); S.custom[mid].splice(+i, 1); save(); render(); return; }
 		if (d.addlocker != null) { (S.lockers[d.addlocker] = S.lockers[d.addlocker] || []).push({ type: 'Lockable drawer', later: 'Tell us the size later' }); save(); render(); return; }
-		if (d.dellocker != null) { const [rid, i] = d.dellocker.split('.'); S.lockers[rid].splice(+i, 1); save(); render(); return; }
-		if (d.copyshut != null) { const first = famRooms()[0]; S.shut[d.copyshut] = JSON.parse(JSON.stringify(S.shut[first.id] || {})); save(); render(); return; }
+		if (d.dellocker != null) { const [mid, i] = d.dellocker.split('.'); S.lockers[mid].splice(+i, 1); save(); render(); return; }
 		if (d.go != null) { go(+d.go); return; }
 		if (b.hasAttribute('data-send')) { send(b); return; }
 		if (b.hasAttribute('data-askedit')) { askEdit(b); } });
