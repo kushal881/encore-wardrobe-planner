@@ -1174,6 +1174,29 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 .wd-rep--room h3 { font-size: var(--fs-intro); }
 .wd-rep th, .wd-rep td { word-break: normal; overflow-wrap: normal; hyphens: manual; }
 .wd-rep table { min-width: 100%; }
+/* v4: height and ceiling dropdowns, added rooms in green, family overview, member links */
+.wd-ftin { border: 0; margin: 0 0 var(--space-1); padding: 0; }
+.wd-ftin legend { font-weight: var(--fw-semibold); font-size: var(--fs-ui); margin-bottom: var(--space-1); }
+.wd-ftin .form__row p label { font-weight: var(--fw-regular); color: var(--text-muted); }
+.wd-check { display: inline-flex !important; align-items: center; gap: 10px; min-height: 44px; font-weight: var(--fw-medium) !important; cursor: pointer; }
+.wd-check input { width: 22px; height: 22px; accent-color: var(--color-charcoal); }
+.wd-added { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: 10px 14px; margin: 0 0 8px; background: var(--color-green-pale); border-left: 4px solid var(--color-green); border-radius: var(--radius); font-weight: var(--fw-semibold); }
+.wd-addhint { margin: var(--space-2) 0 var(--space-1) !important; }
+.wd-chips .is-added { background: var(--color-green-pale); border-color: var(--color-green); }
+.wd-box--done { border-left-color: var(--color-green) !important; }
+.wd-box--wait { border-left-color: var(--color-yellow) !important; }
+.wd-box--todo { border-left-color: var(--color-divider) !important; }
+.wd-status { font-size: var(--fs-ui); font-weight: var(--fw-semibold); margin: 0 0 var(--space-2) !important; }
+.wd-status--done { color: var(--success); }
+.wd-status--done::before { content: "✓ "; }
+.wd-status--wait { color: var(--text); }
+.wd-status--todo { color: var(--text-muted); }
+.wd-invite { margin-top: var(--space-2); padding: var(--space-2); background: var(--color-warm-white); border-radius: var(--radius); }
+.wd-link { font-size: var(--fs-label); overflow-wrap: anywhere; background: var(--color-white); border: var(--border-width) solid var(--color-divider); padding: 8px 10px; border-radius: var(--radius); }
+.wd-savelater { margin: var(--space-4) 0 0 !important; padding-top: var(--space-2); border-top: var(--border-width) solid var(--color-divider); font-size: var(--fs-ui); }
+.wd-savelater span { color: var(--text-muted); margin-left: 8px; }
+.button-row .wd-small { min-height: 44px; }
+.wd-invite a.button { color: var(--action); background: var(--color-white); text-decoration: none; opacity: 1; }
 
 :root{color-scheme:light}
 .wd-top{background:var(--color-white);border-bottom:1px solid var(--color-divider)}.wd-top .container{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}.wd-top a{font-weight:600;color:var(--text);text-decoration:none;white-space:nowrap}
@@ -1199,20 +1222,24 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 /**
  * Wardrobe planner: a questionnaire for home wardrobes, in six sections:
  *   1 Contact details · 2 Family · 3 Rooms · 4 Personal items · 5 General rules · 6 Review and send.
- * The client is asked only about the family, the rooms, each person's things and preferences, and a few rules
- * for the whole home (suitcases, bedding, off-season clothes, wardrobe look). How many wardrobes each room gets,
- * and their sizes, is worked out by Encore from the summary (a room-by-room design brief).
+ * Personal items opens on a family overview: the main contact fills in a member's things, or sends that member
+ * a link to fill in their own (member mode: ?h=&m=&t=). The form is saved on the server (Google Apps Script),
+ * so a member's details come into the family form by themselves, and the main contact can continue on any
+ * device from their private link (?h=&k=).
  * window.encoreWardrobe = { mode: 'gas' | 'preview', endpoint, wa }
- *   gas:     sends to a Google Apps Script web app (endpoint), which emails info@ and a copy to the client.
- *            After sending, answers are locked; a change needs a change request, which Encore is told about.
- *   preview: everything works except sending.
- * Answers are kept in localStorage on the client's device.
+ *   gas:     saves and sends through the Apps Script web app (endpoint).
+ *   preview: everything works except saving and sending.
  */
 (function () {
 	const C = Object.assign({ mode: 'preview', wa: '919310110595' }, window.encoreWardrobe || {});
 	const root = document.querySelector('[data-wardrobe]');
 	if (!root) { return; }
-	const KEY = 'encore-wardrobe-form-v3';
+	const LIVE = C.mode === 'gas' && !!C.endpoint;
+	const Q = new URLSearchParams(location.search);
+	const MEM = Q.get('h') && Q.get('m') && Q.get('t') ? { hid: Q.get('h'), mid: Q.get('m'), t: Q.get('t') } : null;
+	const OWN = !MEM && Q.get('h') && Q.get('k') ? { hid: Q.get('h'), key: Q.get('k') } : null;
+	const PAGE = location.origin + location.pathname;
+	const KEY = MEM ? 'encore-wardrobe-member-' + MEM.hid + '-' + MEM.mid : 'encore-wardrobe-form-v4';
 	const HSD = ['Hang', 'Shelf', 'Drawer'];
 	const L = {
 		man: [['Summer', 'Formal shirts', 'Hang'], ['Summer', 'Casual shirts', 'Hang'], ['Summer', 'T-shirts and polos', 'Shelf'], ['Summer', 'Kurtas', 'Hang'], ['Summer', 'Pyjamas, churidars', 'Shelf'], ['Summer', 'Formal trousers', 'Hang'], ['Summer', 'Jeans', 'Shelf'], ['Summer', 'Chinos, casual trousers', 'Shelf'], ['Summer', 'Shorts', 'Shelf'], ['Summer', 'Track pants, gym wear', 'Shelf'], ['Summer', 'Nightwear', 'Shelf'], ['Summer', 'Vests, innerwear', 'Drawer'], ['Summer', 'Socks (pairs)', 'Drawer'], ['Summer', 'Handkerchiefs', 'Drawer'], ['Winter', 'Suits', 'Hang'], ['Winter', 'Blazers', 'Hang'], ['Winter', 'Jackets', 'Hang'], ['Winter', 'Overcoats, long coats', 'Hang'], ['Winter', 'Sweaters, pullovers', 'Shelf'], ['Winter', 'Sweatshirts, hoodies', 'Shelf'], ['Winter', 'Thermals', 'Drawer'], ['Winter', 'Shawls', 'Shelf'], ['Winter', 'Mufflers, gloves', 'Drawer'], ['Occasion', 'Sherwanis, bandhgalas, achkans', 'Hang'], ['Occasion', 'Ethnic kurta sets', 'Hang'], ['Occasion', 'Nehru jackets, waistcoats', 'Hang']],
@@ -1241,88 +1268,117 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 	const REL = ['Self', 'Wife', 'Husband', 'Son', 'Daughter', 'Father', 'Mother', 'Grandfather', 'Grandmother', 'Daughter-in-law', 'Son-in-law', 'Brother', 'Sister', 'Other'];
 	const FLOORS = ['Basement', 'Ground floor', 'First floor', 'Second floor', 'Third floor'];
 	const ROOMS = ['Master bedroom', 'Bedroom 2', 'Bedroom 3', 'Kids room', 'Parents\' room', 'Guest room', 'Dressing room'];
-	const SECTIONS = ['Contact details', 'Family', 'Rooms', 'Personal items', 'General rules', 'Review and send'];
+	const FT = ['1', '2', '3', '4', '5', '6', '7'], IN = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+	const CFT = ['7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '18', '20'];
+	const SECTIONS = MEM ? ['About you', 'Clothes', 'Accessories', 'Send'] : ['Contact details', 'Family', 'Rooms', 'Personal items', 'General rules', 'Review and send'];
 	const ACCENTS = ['yellow', 'cyan', 'blue', 'orange', 'green', 'red'];
 	const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-	const blank = () => ({ contact: {}, floors: [], rooms: [], members: [], have: {}, custom: {}, lockers: {}, fit: {}, special: {}, house: {}, rules: {}, look: {}, notes: '', sent: null, editing: false });
-	let S, step = 0, uid = Date.now(), busy = false;
+	const blank = () => ({ contact: {}, floors: [], rooms: [], members: [], have: {}, custom: {}, lockers: {}, fit: {}, special: {}, house: {}, rules: {}, look: {}, notes: '', sent: null, editing: false, hid: '', key: '', invites: {}, seen: {} });
+	let S, step = 0, uid = Date.now(), busy = false, editM = null, inviteOpen = null, mDone = '', loading = !!(LIVE && (MEM || OWN));
 	try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { S = blank(); }
 	const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
 	const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 	const get = p => p.split('.').reduce((o, k) => (o == null ? o : o[k]), S);
 	const put = (p, v) => { const k = p.split('.'); let o = S; k.slice(0, -1).forEach(x => { if (o[x] == null || typeof o[x] !== 'object') { o[x] = {}; } o = o[x]; }); o[k[k.length - 1]] = v; save(); };
 	const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-	const mname = m => m.name || m.rel || 'Member';
+	const mname = m => (m && (m.name || m.rel)) || 'Member';
 	const listOf = m => { const a = +m.age; if (!m.gender || m.age === undefined || m.age === '') { return null; } if (a <= 5) { return 'child'; } if (a <= 17) { return m.gender === 'Male' ? 'boy' : 'girl'; } return m.gender === 'Male' ? 'man' : 'woman'; };
 	const accFor = (m, f) => { const a = +m.age, kid = m.age !== undefined && m.age !== '' && a <= 17; return f === 'A' || (f === 'F' && m.gender === 'Female') || (f === 'M' && m.gender === 'Male') || (f === 'E' && a >= 65) || (f === 'C' && kid); };
 	const floorName = id => (S.floors.find(f => f.id === id) || {}).name || '';
 	const roomName = r => (S.floors.length > 1 && floorName(r.floor) ? floorName(r.floor) + ' · ' : '') + r.name;
 	const roomUsers = r => S.members.filter(m => (r.users || []).includes(m.id));
 	const contactOk = () => { const c = S.contact; return c.name && c.phone && EMAIL.test(c.email || ''); };
+	const memberById = id => S.members.find(m => String(m.id) === String(id));
+	const dateTxt = iso => { try { return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
 
 	/* ---------- form parts ---------- */
 	const field = (p, lab, t, ph, extra) => `<p><label for="wd-${p}">${lab}</label><input id="wd-${p}" type="${t || 'text'}" ${t === 'number' ? 'inputmode="numeric" min="0"' : ''} ${extra || ''} data-p="${p}" value="${esc(get(p))}" placeholder="${esc(ph || '')}"></p>`;
 	const seg = (p, lab, opts, rr, multi, hideLegend) => `<fieldset class="seg"><legend${hideLegend ? ' class="wd-sr"' : ''}>${lab}</legend><div class="seg__opts">${opts.map(o => { const v = get(p); const on = multi ? (v || []).includes(o) : v === o; return `<label><input type="${multi ? 'checkbox' : 'radio'}" name="wd-${p}" data-p="${p}" ${multi ? 'data-m' : ''} ${rr ? 'data-rr' : ''} value="${esc(o)}" ${on ? 'checked' : ''}><span>${esc(o)}</span></label>`; }).join('')}</div></fieldset>`;
-	const sel = (p, opts, lab) => `<p><label for="wd-${p}">${lab}</label><select id="wd-${p}" data-p="${p}" data-rr><option value="">Choose…</option>${opts.map(o => `<option ${get(p) === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></p>`;
+	const sel = (p, opts, lab, rr, ph) => `<p><label for="wd-${p}">${lab}</label><select id="wd-${p}" data-p="${p}" ${rr ? 'data-rr' : ''}><option value="">${ph || 'Choose…'}</option>${opts.map(o => `<option ${String(get(p) ?? '') === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></p>`;
+	const ftin = (pf, pi, lab, feet) => `<fieldset class="wd-ftin"><legend>${lab}</legend><div class="form__row">${sel(pf, feet || FT, 'Feet', 0, 'Feet')}${sel(pi, IN, 'Inches', 0, 'Inches')}</div></fieldset>`;
 	const count = (p, kp, keeps, dflt, name, extra) => { if (keeps && get(kp) == null) { put(kp, dflt); } return `<div class="wd-item"><span class="wd-item__name">${esc(name)}</span><input type="number" inputmode="numeric" min="0" aria-label="How many: ${esc(name)}" data-p="${p}" value="${esc(get(p))}" placeholder="0">${keeps ? seg(kp, 'Keep as: ' + name, keeps, 0, 0, 1) : ''}${extra || ''}</div>`; };
 	const note = t => `<p class="wd-note">${t}</p>`;
-	const box = (title, body, action) => `<div class="wd-box"><div class="wd-box__head"><b>${title}</b>${action || ''}</div>${body}</div>`;
+	const box = (title, body, action, cls) => `<div class="wd-box${cls ? ' ' + cls : ''}"><div class="wd-box__head"><b>${title}</b>${action || ''}</div>${body}</div>`;
 	const page = (title, hint, body) => `<h2 class="h3">${title}</h2>${hint ? `<p class="wd-hint">${hint}</p>` : ''}${body}`;
 	const sub = t => `<h3 class="wd-season">${t}</h3>`;
 	const customRows = (m, sec) => { const list = (S.custom[m.id] || []).map((c, i) => [c, i]).filter(([c]) => c.sec === sec);
 		return `${sub('Anything not in the list')}${list.map(([c, i]) => `<div class="wd-item wd-item--custom"><input type="text" aria-label="Item name" data-p="custom.${m.id}.${i}.name" value="${esc(c.name)}" placeholder="What is it?"><input type="number" inputmode="numeric" min="0" aria-label="How many" data-p="custom.${m.id}.${i}.n" value="${esc(c.n)}" placeholder="0">${seg(`custom.${m.id}.${i}.k`, 'Keep as', ANYKEEP, 0, 0, 1)}<button type="button" class="button--text" data-delcustom="${m.id}.${i}">Remove</button></div>`).join('')}
 		<button type="button" class="button button--secondary wd-small" data-addcustom="${m.id}.${sec}">+ Add another item</button>`; };
-	const needGA = m => { const i = S.members.indexOf(m); return `${note('Tell us ' + esc(mname(m)) + '\'s gender and age, so we show the right list.')}${seg(`members.${i}.gender`, 'Gender', ['Male', 'Female'], 1)}${field(`members.${i}.age`, 'Age (years)', 'number', '', 'data-rrblur')}`; };
+	const aboutFields = m => { const i = S.members.indexOf(m); return `${seg(`members.${i}.gender`, 'Gender', ['Male', 'Female'], 1)}${field(`members.${i}.age`, 'Age (years)', 'number', '', 'data-rrblur')}${ftin(`members.${i}.hft`, `members.${i}.hin`, 'Height')}`; };
+	const needGA = m => note('Tell us ' + esc(mname(m)) + '\'s gender and age, so we show the right list.') + aboutFields(m);
 
-	/* ---------- the form: sections, each with one or more pages ---------- */
-	function pages() {
+	/* ---------- each person's pages (used by the main contact and by a member with their link) ---------- */
+	const clothesPage = m => () => { const l = listOf(m); return page(esc(mname(m)) + ': clothes', 'How many pieces there are today, and how each is kept. Leave 0 for what is not there.',
+		!l ? needGA(m) : `<p class="wd-hint">List: ${LN[l]}</p>` + ['Summer', 'Winter', 'Occasion'].map(se => sub(se === 'Occasion' ? 'Occasion wear' : se + ' clothes') + L[l].filter(x => x[0] === se).map(x => { const k = l + ':' + slug(x[1]); return count(`have.${m.id}.${k}.n`, `have.${m.id}.${k}.k`, HSD, x[2], x[1]); }).join('')).join('') + customRows(m, 'clothes')); };
+	const accPage = m => () => { if (!listOf(m)) { return page(esc(mname(m)) + ': accessories and preferences', '', needGA(m)); }
+		const groups = [...new Set(ACC.map(a => a[0]))], lk = S.lockers[m.id] || [];
+		return page(esc(mname(m)) + ': accessories and preferences', 'Shoes, accessories and how they are kept, then lockers and fittings.',
+		groups.map(g => { const rows = ACC.filter(a => a[0] === g && accFor(m, a[1])); return rows.length ? sub(g) + rows.map(a => { const k = 'acc:' + slug(a[2]); return count(`have.${m.id}.${k}.n`, `have.${m.id}.${k}.k`, a[3], a[4], a[2], a[5] ? field(`have.${m.id}.${k}.z`, 'Largest one, size in cm (W x H x D)', 'text', 'e.g. 30 x 10 x 20') : ''); }).join('') : ''; }).join('') + customRows(m, 'acc')
+		+ sub('Lockers') + '<p class="wd-hint">A lockable drawer for wallets, watches, cards and jewellery, a hidden locker or a safe. Add as many as needed.</p>'
+		+ lk.map((k, i) => { const q = `lockers.${m.id}.${i}`;
+			return box('Locker ' + (i + 1), seg(q + '.type', 'Type', ['Lockable drawer', 'Hidden locker drawer', 'Locker box with its own door', 'Electronic safe'], 1)
+			+ seg(q + '.what', 'What goes in', ['Wallets', 'Cards', 'Watches', 'Jewellery', 'Cash', 'Documents', 'Other'], 0, 1)
+			+ seg(q + '.later', 'Inside size', ['I will give the size now', 'Tell us the size later'], 1)
+			+ (k.later === 'I will give the size now' ? `<div class="wd-three">${field(q + '.w', 'Width (cm)', 'number')}${field(q + '.h', 'Height (cm)', 'number')}${field(q + '.d', 'Depth (cm)', 'number')}</div>` : '')
+			+ (k.type === 'Electronic safe' ? field(q + '.safe', 'Safe brand and model, if chosen') : '') + seg(q + '.lock', 'Lock', ['Key', 'Number lock', 'Fingerprint (safe only)']),
+			`<button type="button" class="button--text" data-dellocker="${m.id}.${i}">Remove</button>`); }).join('')
+		+ `<button type="button" class="button button--secondary wd-small" data-addlocker="${m.id}">+ Add a locker</button>`
+		+ sub('Fittings ' + esc(mname(m)) + ' would like') + seg(`fit.${m.id}`, 'Fittings', FIT, 0, 1, 1)
+		+ field(`special.${m.id}`, 'Anything special for ' + esc(mname(m)), 'text', 'e.g. full-length hanging for lehengas, a hook for bags')); };
+
+	/* ---------- the main contact's form ---------- */
+	function memberStatus(m) {
+		const inv = S.invites[m.id] || {}, n = personRows(m).length;
+		if (inv.done) { return ['done', 'Filled in by ' + mname(m) + ' on ' + dateTxt(inv.done)]; }
+		if (n) { return ['done', n + ' item' + (n > 1 ? 's' : '') + ' filled in']; }
+		if (inv.sent) { return ['wait', 'Link sent on ' + dateTxt(inv.sent) + (inv.email ? ' to ' + inv.email : '') + ', waiting for ' + mname(m)]; }
+		return ['todo', 'Not started'];
+	}
+	function hubPage() {
+		return page('Personal items', 'Each person\'s clothes, shoes and accessories. Fill them in here, or send that person a link to fill in their own when it suits them. You can send the form before everyone has filled in; their details are added when they do, and you both get an email.',
+			(!S.members.length ? note('Add family members in section 2 first.') : '') + S.members.map(m => { const [st, txt] = memberStatus(m), inv = S.invites[m.id] || {}, open = inviteOpen === m.id;
+			return box(esc(mname(m)), `<p class="wd-status wd-status--${st}">${esc(txt)}</p>
+				<div class="button-row"><button type="button" class="button button--primary wd-small" data-fillm="${m.id}">${st === 'todo' ? 'Fill in now' : 'View or change'}</button>
+				<button type="button" class="button button--secondary wd-small" data-openinv="${m.id}">${inv.link ? 'Link for ' + esc(mname(m)) : 'Send a link to ' + esc(mname(m))}</button></div>
+				${open ? `<div class="wd-invite">${inv.link ? `<p class="wd-hint">${esc(mname(m))}'s own link (opens only their part of the form):</p><p class="wd-link">${esc(inv.link)}</p>
+					<div class="button-row"><button type="button" class="button button--secondary wd-small" data-copylink="${m.id}">Copy link</button><a class="button button--secondary wd-small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Please add your clothes and accessories for our new wardrobes: ' + inv.link)}">Share on WhatsApp</a></div>` : ''}
+					<p><label for="wd-inv-${m.id}">${esc(mname(m))}'s email (we email the link)</label><input id="wd-inv-${m.id}" type="email" value="${esc(inv.email || '')}" placeholder="name@example.com"></p>
+					<div class="button-row"><button type="button" class="button button--primary wd-small" data-invite="${m.id}" data-how="email">Email the link</button>${inv.link ? '' : `<button type="button" class="button button--secondary wd-small" data-invite="${m.id}" data-how="link">Just give me the link</button>`}</div><div data-status="${m.id}" aria-live="polite"></div></div>` : ''}`,
+				'', 'wd-box--' + st); }).join('') + (LIVE ? `<p><button type="button" class="button--text" data-refresh>Check for updates from the family</button></p>` : ''));
+	}
+	function ownerPages() {
 		const P = [];
 		const add = (sec, name, fn, tag) => P.push({ sec, name, fn, tag });
-		add(0, 'Contact details', () => page('Contact details', 'We email a copy of your answers to you. If you want to change them later, you can ask us from this page.',
+		add(0, 'Contact details', () => page('Contact details', 'We email a copy of your answers to you, and a private link to continue later on any phone or computer.',
 			`<div class="form__row">${field('contact.name', 'Your name *', 'text', '', 'autocomplete="name"')}${field('contact.phone', 'Mobile number *', 'tel', '', 'autocomplete="tel"')}</div>
 			${field('contact.email', 'Email *', 'email', '', 'autocomplete="email"')}${field('contact.site', 'Site address or area', 'text', 'e.g. Tower B, Sector 50, Gurugram')}
 			${seg('contact.plan', 'Do you have a floor plan of the home?', ['Yes, I will upload it at the end', 'Not yet'])}`), 'contact');
 		add(1, 'Family', () => page('Family information', 'Everyone who will keep clothes in the new wardrobes, and anyone joining the family soon.',
-			`${S.members.map((m, i) => box(esc(mname(m)), `<div class="form__row">${field(`members.${i}.name`, 'Name')}${sel(`members.${i}.rel`, REL, 'Relation')}</div>
-			${seg(`members.${i}.gender`, 'Gender', ['Male', 'Female'], 1)}
-			<div class="form__row">${field(`members.${i}.age`, 'Age (years)', 'number')}${field(`members.${i}.hcm`, 'Height in cm', 'number', 'e.g. 165')}</div>
-			<p class="wd-hint">Or height in feet and inches</p><div class="form__row">${field(`members.${i}.hft`, 'Feet', 'number')}${field(`members.${i}.hin`, 'Inches', 'number')}</div>
+			`${S.members.map((m, i) => box(esc(mname(m)), `<div class="form__row">${field(`members.${i}.name`, 'Name')}${sel(`members.${i}.rel`, REL, 'Relation', 1)}</div>
+			${seg(`members.${i}.gender`, 'Gender', ['Male', 'Female'], 1)}${field(`members.${i}.age`, 'Age (years)', 'number')}${ftin(`members.${i}.hft`, `members.${i}.hin`, 'Height')}
 			${seg(`members.${i}.married`, 'Married', ['Yes', 'No'])}${seg(`members.${i}.diff`, 'Finds it hard to', ['Nothing', 'Bend low', 'Reach high', 'Both'])}`,
 			`<button type="button" class="button--text" data-delm="${m.id}">Remove</button>`)).join('')}
 			<button type="button" class="button button--primary" data-addm>+ Add a family member</button>`));
-		add(2, 'Floors and rooms', () => page('Floors and rooms', 'Add each floor of the home, then the rooms on it that need a wardrobe.',
-			`<div class="wd-chips">${FLOORS.map(f => `<button type="button" class="button button--secondary wd-small" data-addfloor="${esc(f)}">+ ${esc(f)}</button>`).join('')}</div>
+		add(2, 'Floors and rooms', () => { const same = (S.rules || {}).ceilSame !== false;
+			return page('Floors and rooms', 'Add each floor of the home, then the rooms on it that need a wardrobe. Rooms you have added show in green.',
+			`<div class="wd-chips">${FLOORS.map(f => `<button type="button" class="button button--secondary wd-small${S.floors.some(x => x.name === f) ? ' is-added' : ''}" data-addfloor="${esc(f)}">${S.floors.some(x => x.name === f) ? '✓ ' : '+ '}${esc(f)}</button>`).join('')}</div>
 			<div class="wd-add"><input type="text" id="wd-newfloor" aria-label="Other floor name" placeholder="Other floor (e.g. Terrace)"><button type="button" class="button button--secondary" data-addfloor="">Add floor</button></div>
 			${!S.floors.length ? note('A flat on one floor? Add the floor it is on, or "Ground floor".') : ''}
-			${S.floors.map(f => box(esc(f.name), `${S.rooms.filter(r => r.floor === f.id).map(r => `<div class="wd-line"><span>${esc(r.name)}</span><button type="button" class="button--text" data-delroom="${r.id}">Remove</button></div>`).join('')}
+			${S.floors.length ? `<fieldset class="seg"><legend>Ceiling height (if known)</legend><label class="wd-check"><input type="checkbox" data-ceilsame ${same ? 'checked' : ''}> Same on every floor</label></fieldset>${same ? ftin('rules.cft', 'rules.cin', 'Ceiling height, all floors', CFT) : ''}` : ''}
+			${S.floors.map((f, fi) => box(esc(f.name), `${S.rooms.filter(r => r.floor === f.id).map(r => `<div class="wd-added"><span>✓ ${esc(r.name)}</span><button type="button" class="button--text" data-delroom="${r.id}">Remove</button></div>`).join('')}
+			<p class="wd-hint wd-addhint">Add a room on ${esc(f.name)}:</p>
 			<div class="wd-chips">${ROOMS.map(r => `<button type="button" class="button button--secondary wd-small" data-addroom="${f.id}" data-name="${esc(r)}">+ ${esc(r)}</button>`).join('')}</div>
-			<div class="wd-add"><input type="text" id="wd-newroom-${f.id}" aria-label="Other room name on ${esc(f.name)}" placeholder="Other room name"><button type="button" class="button button--secondary" data-addroom="${f.id}" data-name="">Add room</button></div>`,
-			`<button type="button" class="button--text" data-delfloor="${f.id}">Remove floor</button>`)).join('')}`));
-		add(2, 'Who uses each room', () => page('Who uses each room', 'For each room, choose who keeps clothes in its wardrobe. If you know the space for the wardrobe, add it; otherwise we measure it at the site.',
-			(!S.rooms.length ? note('Add rooms on the previous page first.') : '') + S.rooms.map(r => { const i = S.rooms.indexOf(r);
+			<div class="wd-add"><input type="text" id="wd-newroom-${f.id}" aria-label="Other room name on ${esc(f.name)}" placeholder="Other room name"><button type="button" class="button button--secondary" data-addroom="${f.id}" data-name="">Add room</button></div>
+			${same ? '' : ftin(`floors.${fi}.cft`, `floors.${fi}.cin`, 'Ceiling height on ' + esc(f.name), CFT)}`,
+			`<button type="button" class="button--text" data-delfloor="${f.id}">Remove floor</button>`, S.rooms.some(r => r.floor === f.id) ? 'wd-box--done' : '')).join('')}`); });
+		add(2, 'Who uses each room', () => page('Who uses each room', 'For each room, choose who keeps clothes in its wardrobe. Rooms that are done show in green. If you know the wall length for the wardrobe, add it; otherwise we measure at the site.',
+			(!S.rooms.length ? note('Add rooms on the previous page first.') : '') + S.rooms.map(r => { const i = S.rooms.indexOf(r), done = r.type === 'Family' ? (r.users || []).length > 0 : !!r.type;
 			return box(esc(roomName(r)), seg(`rooms.${i}.type`, 'This room is', ['Family', 'Guest room', 'Store / domestic help'], 1)
 			+ (r.type === 'Family' ? (S.members.length ? `<fieldset class="seg"><legend>Who uses it</legend><div class="seg__opts">${S.members.map(m => `<label><input type="checkbox" data-roomuser="${r.id}" value="${m.id}" ${(r.users || []).includes(m.id) ? 'checked' : ''}><span>${esc(mname(m))}</span></label>`).join('')}</div></fieldset>` : note('Add family members in section 2 first.'))
 			+ ((r.users || []).length > 1 ? seg(`rooms.${i}.share`, 'If shared', ['Separate section for each', 'Fully shared']) : '') : '')
-			+ `<div class="form__row">${field(`rooms.${i}.wall`, 'Wall length for the wardrobe (if known)', 'text', 'e.g. 10 ft or 3000 mm')}${field(`rooms.${i}.ceiling`, 'Ceiling height (if known)', 'text', 'e.g. 10 ft')}</div>`); }).join('')));
-		S.members.forEach(m => {
-			add(3, mname(m) + ': clothes', () => { const l = listOf(m); return page(esc(mname(m)) + ': clothes', 'How many pieces there are today, and how each is kept. Leave 0 for what is not there.',
-				!l ? needGA(m) : `<p class="wd-hint">List: ${LN[l]}</p>` + ['Summer', 'Winter', 'Occasion'].map(se => sub(se === 'Occasion' ? 'Occasion wear' : se + ' clothes') + L[l].filter(x => x[0] === se).map(x => { const k = l + ':' + slug(x[1]); return count(`have.${m.id}.${k}.n`, `have.${m.id}.${k}.k`, HSD, x[2], x[1]); }).join('')).join('') + customRows(m, 'clothes')); });
-			add(3, mname(m) + ': accessories and preferences', () => { if (!listOf(m)) { return page(esc(mname(m)) + ': accessories and preferences', '', needGA(m)); }
-				const groups = [...new Set(ACC.map(a => a[0]))], lk = S.lockers[m.id] || [];
-				return page(esc(mname(m)) + ': accessories and preferences', 'Shoes, accessories and how they are kept, then lockers and fittings for ' + esc(mname(m)) + '.',
-				groups.map(g => { const rows = ACC.filter(a => a[0] === g && accFor(m, a[1])); return rows.length ? sub(g) + rows.map(a => { const k = 'acc:' + slug(a[2]); return count(`have.${m.id}.${k}.n`, `have.${m.id}.${k}.k`, a[3], a[4], a[2], a[5] ? field(`have.${m.id}.${k}.z`, 'Largest one, size in cm (W x H x D)', 'text', 'e.g. 30 x 10 x 20') : ''); }).join('') : ''; }).join('') + customRows(m, 'acc')
-				+ sub('Lockers') + '<p class="wd-hint">A lockable drawer for wallets, watches, cards and jewellery, a hidden locker or a safe. Add as many as needed.</p>'
-				+ lk.map((k, i) => { const q = `lockers.${m.id}.${i}`;
-					return box('Locker ' + (i + 1), seg(q + '.type', 'Type', ['Lockable drawer', 'Hidden locker drawer', 'Locker box with its own door', 'Electronic safe'], 1)
-					+ seg(q + '.what', 'What goes in', ['Wallets', 'Cards', 'Watches', 'Jewellery', 'Cash', 'Documents', 'Other'], 0, 1)
-					+ seg(q + '.later', 'Inside size', ['I will give the size now', 'Tell us the size later'], 1)
-					+ (k.later === 'I will give the size now' ? `<div class="wd-three">${field(q + '.w', 'Width (cm)', 'number')}${field(q + '.h', 'Height (cm)', 'number')}${field(q + '.d', 'Depth (cm)', 'number')}</div>` : '')
-					+ (k.type === 'Electronic safe' ? field(q + '.safe', 'Safe brand and model, if chosen') : '') + seg(q + '.lock', 'Lock', ['Key', 'Number lock', 'Fingerprint (safe only)']),
-					`<button type="button" class="button--text" data-dellocker="${m.id}.${i}">Remove</button>`); }).join('')
-				+ `<button type="button" class="button button--secondary wd-small" data-addlocker="${m.id}">+ Add a locker</button>`
-				+ sub('Fittings ' + esc(mname(m)) + ' would like') + seg(`fit.${m.id}`, 'Fittings', FIT, 0, 1, 1)
-				+ field(`special.${m.id}`, 'Anything special for ' + esc(mname(m)), 'text', 'e.g. full-length hanging for lehengas, a hook for bags')); });
-		});
+			+ field(`rooms.${i}.wall`, 'Wall length for the wardrobe (if known)', 'text', 'e.g. 10 ft or 3000 mm'), '', done ? 'wd-box--done' : ''); }).join('')));
+		add(3, 'Personal items', hubPage, 'hub');
+		if (editM && memberById(editM)) { const m = memberById(editM); add(3, mname(m) + ': clothes', clothesPage(m), 'mfirst'); add(3, mname(m) + ': accessories', accPage(m), 'mlast'); }
 		add(4, 'Household things', () => page('Household things', 'One rule for the whole home: how many there are and where they should go.',
 			sub('Suitcases') + HOUSE.filter(h => h[1] === 'bags').map(h => count(`house.${slug(h[0])}`, '', null, '', h[0])).join('') + seg('rules.bags', 'Where should the suitcases go?', WHERE)
 			+ sub('Bedding and towels') + HOUSE.filter(h => h[1] === 'bed').map(h => count(`house.${slug(h[0])}`, '', null, '', h[0])).join('') + seg('rules.bed', 'Where should the bedding and towels go?', WHERE)
@@ -1336,12 +1392,28 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 			+ seg('look.inside', 'Colour inside the wardrobes', ['White', 'Same as the shutters', 'Wood finish', 'Let Encore suggest']) + seg('look.light', 'Lights inside (switch on when a shutter opens)', ['Yes', 'No'])
 			+ seg('look.loft', 'Lofts (storage up to the ceiling)', ['Yes', 'No', 'Let Encore suggest']) + field('look.colour', 'Colour or look you have in mind', 'text', 'e.g. light oak with beige soft-touch, or a picture you will send')); });
 		add(4, 'Anything else', () => page('Anything else we should know?', 'Optional.', `<p><label for="wd-notes">Notes</label><textarea id="wd-notes" data-p="notes" rows="6">${esc(S.notes)}</textarea></p>`));
-		add(5, 'Review and send', reviewStep);
+		add(5, 'Review and send', reviewStep, 'review');
 		return P;
 	}
 
-	/* ---------- summary: a room-by-room design brief, shown on the page and sent for the email ---------- */
-	const heightTxt = m => (m.hcm ? m.hcm + ' cm' : m.hft ? m.hft + ' ft ' + (m.hin || 0) + ' in' : '');
+	/* ---------- a family member's own form (from their link) ---------- */
+	function memberPages() {
+		const m = memberById(MEM.mid), P = [];
+		if (!m) { return [{ sec: 0, name: 'Link', fn: () => page('This link is not working', '', note('Please ask the person who sent it for a new link.')) }]; }
+		P.push({ sec: 0, name: 'About you', fn: () => page('Hello ' + esc(mname(m)), esc(S.contact.name || 'Your family') + ' is planning new wardrobes with Encore Prime Furniture and has asked you to add your own clothes and accessories. It takes about 10 minutes, and your answers are saved on this phone or computer as you go.', aboutFields(m) + seg(`members.${S.members.indexOf(m)}.diff`, 'Do you find it hard to', ['Nothing', 'Bend low', 'Reach high', 'Both'])) });
+		P.push({ sec: 1, name: 'Clothes', fn: clothesPage(m) });
+		P.push({ sec: 2, name: 'Accessories', fn: accPage(m) });
+		P.push({ sec: 3, name: 'Send', fn: () => page(mDone ? 'Send your changes' : 'Send your details', 'They go into the family form for ' + esc(S.contact.name || 'your family') + ' and Encore Prime Furniture. You both get an email.',
+			`<p><label for="wd-memail">Your email (for your copy, optional)</label><input id="wd-memail" type="email" data-p="memail" value="${esc(S.memail || '')}" placeholder="name@example.com"></p>
+			<button type="button" class="button button--primary" data-msend>${mDone ? 'Send my changes' : 'Send my details'}</button><div data-status aria-live="polite"></div>
+			<div class="wd-report">${reportHtml(mine(m))}</div>`) });
+		return P;
+	}
+	const pages = () => (MEM ? memberPages() : ownerPages());
+
+	/* ---------- summary: a room-by-room design brief ---------- */
+	const heightTxt = m => (m.hft ? m.hft + ' ft ' + (m.hin || 0) + ' in' : '');
+	const ceilTxt = r => { const ru = S.rules || {}, f = S.floors.find(x => x.id === r.floor) || {}; const [a, b] = ru.ceilSame !== false ? [ru.cft, ru.cin] : [f.cft, f.cin]; return a ? a + ' ft ' + (b || 0) + ' in' : ''; };
 	function personRows(m) {
 		const l = listOf(m), h = S.have[m.id] || {}, rows = [];
 		if (l) { L[l].forEach(x => { const v = h[l + ':' + slug(x[1])]; if (v && +v.n > 0) { rows.push([x[1], x[0], v.n, v.k]); } }); }
@@ -1352,17 +1424,19 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 		if (S.special[m.id]) { rows.push(['Special', S.special[m.id], '', '']); }
 		return rows;
 	}
+	const personHead = m => mname(m) + (listOf(m) ? ' (' + LN[listOf(m)] + ', ' + (m.age || '') + (heightTxt(m) ? ', ' + heightTxt(m) : '') + ')' : '');
+	const mine = m => [{ h: personHead(m), cols: ['Item', 'Type', 'How many', 'Keep as'], rows: personRows(m) }].filter(s => s.rows.length);
 	function report() {
 		const R = [], c = S.contact, v0 = v => v || '', ru = S.rules || {}, lk = S.look || {};
 		R.push({ h: 'Contact details', rows: [['Name', c.name], ['Mobile', c.phone], ['Email', c.email], ['Site', c.site], ['Floor plan', c.plan]].filter(r => r[1]) });
-		R.push({ h: 'Family', cols: ['Name', 'Relation', 'Gender', 'Age', 'Height', 'Married', 'Finds it hard to'], rows: S.members.map(m => [mname(m), v0(m.rel), v0(m.gender), v0(m.age), heightTxt(m), v0(m.married), m.diff && m.diff !== 'Nothing' ? m.diff : '']) });
+		R.push({ h: 'Family', cols: ['Name', 'Relation', 'Gender', 'Age', 'Height', 'Married', 'Finds it hard to', 'Filled in by'], rows: S.members.map(m => [mname(m), v0(m.rel), v0(m.gender), v0(m.age), heightTxt(m), v0(m.married), m.diff && m.diff !== 'Nothing' ? m.diff : '', (S.invites[m.id] || {}).done || (MEM && String(m.id) === MEM.mid) ? 'Themselves' : (S.invites[m.id] || {}).sent && !personRows(m).length ? 'Waiting for them' : 'Main contact']) });
 		const house = HOUSE.map(h => [h[0], S.house[slug(h[0])]]).filter(r => +r[1] > 0);
 		R.push({ h: 'General rules for the whole home', rows: [...house, ['Suitcases go', ru.bags], ['Bedding and towels go', ru.bed], ['Off-season clothes', ru.season], ['Future space', ru.future],
 			['Shutter material', (lk.mat || []).join(', ')], ['Glass or mirror on', lk.glasswhere], ['Shutters open', lk.open], ['Handles', lk.handle], ['Colour inside', lk.inside], ['Lights inside', lk.light], ['Lofts', lk.loft], ['Colour or look', lk.colour], ['Notes', S.notes]].filter(r => r[1]) });
 		S.rooms.forEach(r => {
 			const users = roomUsers(r);
-			R.push({ h: 'Room: ' + roomName(r), rows: [['Floor', floorName(r.floor)], ['Room type', v0(r.type)], ['Used by', users.map(mname).join(', ')], ['Shared as', (r.users || []).length > 1 ? v0(r.share) : ''], ['Wall length for the wardrobe', r.wall], ['Ceiling height', r.ceiling]].filter(x => x[1]) });
-			users.forEach(m => R.push({ h: roomName(r) + ' · ' + mname(m) + (listOf(m) ? ' (' + LN[listOf(m)] + ', ' + v0(m.age) + (heightTxt(m) ? ', ' + heightTxt(m) : '') + ')' : ''), cols: ['Item', 'Type', 'How many', 'Keep as'], rows: personRows(m) }));
+			R.push({ h: 'Room: ' + roomName(r), rows: [['Floor', floorName(r.floor)], ['Room type', v0(r.type)], ['Used by', users.map(mname).join(', ')], ['Shared as', (r.users || []).length > 1 ? v0(r.share) : ''], ['Wall length for the wardrobe', r.wall], ['Ceiling height', ceilTxt(r)]].filter(x => x[1]) });
+			users.forEach(m => R.push({ h: roomName(r) + ' · ' + personHead(m), cols: ['Item', 'Type', 'How many', 'Keep as'], rows: personRows(m) }));
 		});
 		S.members.filter(m => !S.rooms.some(r => (r.users || []).includes(m.id))).forEach(m => R.push({ h: 'No room chosen yet · ' + mname(m), cols: ['Item', 'Type', 'How many', 'Keep as'], rows: personRows(m) }));
 		return R.filter(sec => sec.rows.length);
@@ -1372,85 +1446,165 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 		+ R.map(sec => '## ' + sec.h + '\n' + (sec.cols ? sec.cols.join(' | ') + '\n' : '') + sec.rows.map(r => '- ' + (sec.cols ? r.map(x => (x === '' ? '-' : x)).join(' | ') : r.join(': '))).join('\n')).join('\n\n');
 
 	function reviewStep() {
-		const c = S.contact;
+		const c = S.contact, waiting = S.members.filter(m => memberStatus(m)[0] === 'wait');
 		if (!contactOk()) { return page('Almost done', '', note('Please add your name, mobile number and email in section 1, so we can send you a copy.') + '<button type="button" class="button button--primary" data-go="0">Go to contact details</button>'); }
 		return page(S.editing ? 'Send your changed answers' : 'Check and send your answers', 'Check the summary below, room by room. Add your floor plan if you have one, then send. A copy comes to ' + esc(c.email) + '.',
-			`<p class="form__hp" aria-hidden="true"><label>Leave empty <input type="text" id="wd-hp" tabindex="-1" autocomplete="off"></label></p>
+			(waiting.length ? note('Still waiting for ' + waiting.map(m => esc(mname(m))).join(', ') + '. You can send now: their details are added when they fill them in, and we get the update.') : '')
+			+ `<p class="form__hp" aria-hidden="true"><label>Leave empty <input type="text" id="wd-hp" tabindex="-1" autocomplete="off"></label></p>
 			<p><label for="wd-file">Floor plan (optional: PDF, DWG or a photo, up to 10 MB)</label><input id="wd-file" type="file" accept=".pdf,.dwg,.dxf,.jpg,.jpeg,.png"></p>
 			<button type="button" class="button button--primary" data-send>${S.editing ? 'Send changed answers' : 'Send my answers'}</button><div data-status aria-live="polite"></div>
 			<div class="wd-report">${reportHtml(report())}</div>`);
 	}
 	function sentView() {
 		const s = S.sent;
-		return page('Your answers have reached us', `Reference ${esc(s.ref)}${s.rev > 1 ? ', revision ' + esc(s.rev) : ''}, sent on ${esc(s.at)}. A copy went to ${esc(S.contact.email)}. We will call you on ${esc(S.contact.phone)}.`,
-			`${box('Want to change something?', `<p class="wd-hint">Tell us what you want to change. We are told about your request, and the form opens again for your changes.</p><p><label for="wd-why">What would you like to change?</label><textarea id="wd-why" rows="3" placeholder="e.g. add a locker for Priya"></textarea></p><button type="button" class="button button--primary" data-askedit>Ask to change my answers</button><div data-status aria-live="polite"></div>`)}
-			<div class="wd-report">${reportHtml(report())}</div>`);
+		return page('Your answers have reached us', `Reference ${esc(s.ref)}${s.rev > 1 ? ', revision ' + esc(s.rev) : ''}. A copy went to ${esc(S.contact.email)}. We will call you on ${esc(S.contact.phone)}.`,
+			hubLite() + box('Want to change something?', `<p class="wd-hint">Tell us what you want to change. We are told about your request, and the form opens again for your changes.</p><p><label for="wd-why">What would you like to change?</label><textarea id="wd-why" rows="3" placeholder="e.g. add a locker for Priya"></textarea></p><button type="button" class="button button--primary" data-askedit>Ask to change my answers</button><div data-status aria-live="polite"></div>`)
+			+ `<div class="wd-report">${reportHtml(report())}</div>`);
+	}
+	const hubLite = () => { const w = S.members.filter(m => memberStatus(m)[0] === 'wait'); return w.length ? note('Waiting for ' + w.map(m => esc(mname(m))).join(', ') + ' to fill in their details. When they do, your form updates and you both get an email.') : ''; };
+	function memberSentView() {
+		const m = memberById(MEM.mid);
+		return page('Thank you, ' + esc(mname(m)), 'Your details have reached ' + esc(S.contact.name || 'your family') + ' and Encore Prime Furniture.', `<button type="button" class="button button--secondary" data-mchange>Change my details</button><div class="wd-report">${reportHtml(mine(m))}</div>`);
 	}
 
-	/* ---------- sending ---------- */
+	/* ---------- talking to the server ---------- */
 	const post = async body => { const res = await fetch(C.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }); const j = await res.json(); if (!j.ok) { throw new Error(j.error || 'failed'); } return j; };
-	const say = (t, bad) => { const st = view.querySelector('[data-status]'); if (st) { st.innerHTML = `<p class="${bad ? 'form__error' : 'wd-note'}">${t}</p>`; } };
+	const say = (t, bad, key) => { const st = view.querySelector(key ? `[data-status="${key}"]` : '[data-status]'); if (st) { st.innerHTML = `<p class="${bad ? 'form__error' : 'wd-note'}">${t}</p>`; } };
+	const stateForServer = () => { const s = JSON.parse(JSON.stringify(S)); delete s.invites; delete s.hid; delete s.key; delete s.sent; delete s.editing; return s; };
+	/** Takes in what the server holds: family members' own details, link status, sent status. */
+	function applyServer(st, adopt) {
+		if (adopt) { const keep = { hid: S.hid, key: S.key }; S = Object.assign(blank(), st, keep); S.seen = {}; }
+		S.invites = st.invites || {};
+		if (st.sent) { S.sent = st.sent; }
+		Object.keys(S.invites).forEach(mid => { const inv = S.invites[mid]; if (!inv.done || S.seen[mid] === inv.done) { return; }
+			['have', 'custom', 'lockers', 'fit', 'special'].forEach(k => { S[k] = S[k] || {}; if (st[k] && st[k][mid] !== undefined) { S[k][mid] = st[k][mid]; } });
+			const sm = (st.members || []).find(x => String(x.id) === mid), lm = memberById(mid);
+			if (sm && lm) { ['gender', 'age', 'hft', 'hin', 'married', 'diff'].forEach(k => { if (sm[k] !== undefined) { lm[k] = sm[k]; } }); }
+			S.seen[mid] = inv.done; });
+		save();
+	}
+	let saving = null;
+	async function saveNow(quiet) {
+		if (!LIVE || !contactOk()) { return false; }
+		if (saving) { return saving; }
+		saving = (async () => {
+			try { const j = await post({ type: 'save', hid: S.hid || '', key: S.key || '', state: stateForServer(), page: PAGE }); S.hid = j.hid; S.key = j.key; applyServer(j.state); return true; }
+			catch (e) { if (!quiet) { throw e; } return false; } finally { saving = null; }
+		})();
+		return saving;
+	}
+	async function loadOwner() {
+		const hid = OWN ? OWN.hid : S.hid, key = OWN ? OWN.key : S.key;
+		if (!LIVE || !hid || !key) { return; }
+		try { const j = await post({ type: 'load', hid, key }); const adopt = OWN && S.hid !== OWN.hid; S.hid = hid; S.key = key; applyServer(j.state, adopt); if (OWN) { history.replaceState(null, '', PAGE); } }
+		catch (e) { if (OWN) { view.insertAdjacentHTML('afterbegin', note('This private link is not working. Please use the latest link from your email.')); } }
+	}
+	async function loadMember() {
+		try { const j = await post({ type: 'mload', hid: MEM.hid, mid: MEM.mid, t: MEM.t }); const mm = (j.state.members || []).find(x => String(x.id) === MEM.mid);
+			const local = S; S = Object.assign(blank(), j.state); mDone = j.done || '';
+			if (local.have && local.have[MEM.mid] && !mDone) { ['have', 'custom', 'lockers', 'fit', 'special'].forEach(k => { if (local[k] && local[k][MEM.mid] !== undefined) { S[k][MEM.mid] = local[k][MEM.mid]; } }); S.memail = local.memail; }
+			if (!mm) { mDone = ''; } save(); }
+		catch (e) { S = blank(); }
+	}
 	async function send(btn) {
 		if (busy) { return; }
-		if (C.mode !== 'gas') { say('This is a preview. Sending works on wardrobe.encoreprimefurniture.com.'); return; }
+		if (!LIVE) { say('This is a preview. Sending works on wardrobe.encoreprimefurniture.com.'); return; }
 		const f = view.querySelector('#wd-file').files[0], c = S.contact, label = btn.textContent;
 		if (f && f.size > 10 * 1024 * 1024) { say('The floor plan is larger than 10 MB. Please choose a smaller file, or send without it.', 1); return; }
 		busy = true; btn.disabled = true; btn.textContent = 'Sending…'; say('Sending your answers. Please keep this page open.');
 		try {
+			await saveNow(true);
 			const file = f ? { name: f.name, type: f.type, data: await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(f); }) } : null;
 			const R = report();
-			const j = await post({ type: 'submit', ref: S.sent ? S.sent.ref : '', name: c.name, phone: c.phone, email: c.email, city: c.site || '', report: R, text: reportText(R), file, website: view.querySelector('#wd-hp').value });
-			S.sent = { ref: j.ref, rev: j.rev, at: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) }; S.editing = false; save(); busy = false; render(); root.scrollIntoView();
+			const j = await post({ type: 'submit', ref: S.sent ? S.sent.ref : '', name: c.name, phone: c.phone, email: c.email, city: c.site || '', report: R, text: reportText(R), file, website: view.querySelector('#wd-hp').value, hid: S.hid, key: S.key, state: stateForServer() });
+			S.sent = { ref: j.ref, rev: j.rev }; S.editing = false; save(); busy = false; render(); root.scrollIntoView();
 		} catch (e) {
 			busy = false; btn.disabled = false; btn.textContent = label;
 			say('Your answers could not be sent just now. Please check your internet and try again, or call or WhatsApp us on +91 93101 10595.', 1);
 		}
 	}
+	async function memberSend(btn) {
+		if (busy) { return; }
+		if (!LIVE) { say('This is a preview. Sending works on wardrobe.encoreprimefurniture.com.'); return; }
+		const m = memberById(MEM.mid), label = btn.textContent;
+		busy = true; btn.disabled = true; btn.textContent = 'Sending…';
+		try {
+			const R = report();
+			await post({ type: 'msubmit', hid: MEM.hid, mid: MEM.mid, t: MEM.t, email: S.memail || '', member: { gender: m.gender, age: m.age, hft: m.hft, hin: m.hin, diff: m.diff },
+				data: { have: S.have[m.id] || {}, custom: S.custom[m.id] || [], lockers: S.lockers[m.id] || [], fit: S.fit[m.id] || [], special: S.special[m.id] || '' }, mine: mine(m), report: R, text: reportText(R) });
+			mDone = new Date().toISOString(); S.mSent = mDone; S.mEditing = false; save(); busy = false; render(); root.scrollIntoView();
+		} catch (e) { busy = false; btn.disabled = false; btn.textContent = label; say('Your details could not be sent just now. Please check your internet and try again.', 1); }
+	}
 	async function askEdit(btn) {
 		if (busy) { return; }
-		if (C.mode !== 'gas') { say('This is a preview. Change requests work on wardrobe.encoreprimefurniture.com.'); return; }
+		if (!LIVE) { say('This is a preview. Change requests work on wardrobe.encoreprimefurniture.com.'); return; }
 		busy = true; btn.disabled = true; btn.textContent = 'Sending request…';
 		try {
 			await post({ type: 'edit', ref: S.sent.ref, name: S.contact.name, phone: S.contact.phone, email: S.contact.email, why: view.querySelector('#wd-why').value.slice(0, 2000) });
 			S.editing = true; save(); busy = false; step = 0; render(); root.scrollIntoView();
 		} catch (e) { busy = false; btn.disabled = false; btn.textContent = 'Ask to change my answers'; say('The request could not be sent just now. Please try again, or call us on +91 93101 10595.', 1); }
 	}
+	async function sendInvite(btn) {
+		const mid = btn.dataset.invite, how = btn.dataset.how, m = memberById(mid), email = (view.querySelector('#wd-inv-' + mid) || {}).value || '';
+		if (!LIVE) { say('This is a preview. Links work on wardrobe.encoreprimefurniture.com.', 0, mid); return; }
+		if (!contactOk()) { say('Please fill in your contact details in section 1 first.', 1, mid); return; }
+		if (how === 'email' && !EMAIL.test(email)) { say('Please type ' + esc(mname(m)) + '\'s email address.', 1, mid); return; }
+		btn.disabled = true; say('Working…', 0, mid);
+		try {
+			await saveNow();
+			const j = await post({ type: 'invite', hid: S.hid, key: S.key, mid, email: how === 'email' ? email : '' });
+			S.invites[mid] = Object.assign({}, S.invites[mid], { link: j.link, sent: j.sent }, how === 'email' ? { email } : {}); save(); render();
+			say(how === 'email' ? 'Link emailed to ' + esc(email) + '.' : 'Here is the link: copy it or share it on WhatsApp.', 0, mid);
+		} catch (e) { btn.disabled = false; say('That did not work just now. Please try again.', 1, mid); }
+	}
 
 	/* ---------- render and events ---------- */
 	const view = root.querySelector('[data-view]');
 	const el = n => root.querySelector(`[data-${n}]`);
+	const saveLater = () => (LIVE && !MEM && contactOk() ? `<p class="wd-savelater"><button type="button" class="button--text" data-save>Save and continue later</button> <span data-saved aria-live="polite"></span></p>` : '');
 	function render() {
-		const locked = S.sent && !S.editing, P = pages();
+		if (loading) { view.innerHTML = note('Opening your form…'); return; }
+		const P = pages();
 		if (step >= P.length) { step = P.length - 1; }
+		const locked = MEM ? !!mDone && !S.mEditing : S.sent && !S.editing;
 		const p = P[step], inSec = P.filter(x => x.sec === p.sec), k = inSec.indexOf(p);
 		root.style.setProperty('--accent', `var(--color-${ACCENTS[p.sec % ACCENTS.length]})`);
 		const secs = el('secs');
 		if (secs) { secs.innerHTML = SECTIONS.map((t, i) => `<li><button type="button" data-sec="${i}" class="${i === p.sec && !locked ? 'is-on' : i < p.sec || locked ? 'is-done' : ''}" ${locked ? 'disabled' : ''} aria-current="${i === p.sec ? 'step' : 'false'}" title="${esc(t)}" aria-label="Section ${i + 1}: ${esc(t)}"><span>${i + 1}</span><em>${esc(t)}</em></button></li>`).join(''); }
-		view.innerHTML = (S.editing ? note(`You are changing your answers (reference ${esc(S.sent.ref)}). Send them again at the end.`) : '') + (locked ? sentView() : p.fn());
+		const lead = document.querySelector('.page-hero .lead');
+		if (MEM && lead) { lead.textContent = 'Add your own clothes and accessories for the family\'s new wardrobes.'; }
+		view.innerHTML = (S.editing && !MEM ? note(`You are changing your answers (reference ${esc(S.sent.ref)}). Send them again at the end.`) : '')
+			+ (locked ? (MEM ? memberSentView() : sentView()) : p.fn() + (p.tag === 'review' ? '' : saveLater()));
 		el('step-name').textContent = locked ? 'Sent' : `${p.sec + 1}. ${SECTIONS[p.sec]}`;
-		el('step-no').textContent = locked || inSec.length < 2 ? '' : `Page ${k + 1} of ${inSec.length}`;
+		el('step-no').textContent = locked || inSec.length < 2 ? '' : (p.tag === 'mfirst' || p.tag === 'mlast' ? mname(memberById(editM)) + ', page ' + (p.tag === 'mfirst' ? 1 : 2) + ' of 2' : `Page ${k + 1} of ${inSec.length}`);
 		el('bar').style.width = locked ? '100%' : ((p.sec + (k + 1) / inSec.length) / SECTIONS.length * 100) + '%';
 		el('back').hidden = locked || step === 0;
 		el('next').hidden = locked || step === P.length - 1;
 		const nx = P[step + 1];
-		el('next').textContent = !nx ? 'Next' : nx.sec !== p.sec ? 'Next: ' + SECTIONS[nx.sec] : 'Next';
+		el('next').textContent = p.tag === 'mlast' ? 'Done: back to the family' : !nx ? 'Next' : nx.sec !== p.sec ? 'Next: ' + SECTIONS[nx.sec] : 'Next';
+		el('back').textContent = p.tag === 'mfirst' ? 'Back to the family' : 'Back';
 	}
 	function go(n) {
-		const P = pages();
-		if (n > step && P[step].tag === 'contact' && !contactOk()) { view.querySelector('.wd-err')?.remove(); view.insertAdjacentHTML('beforeend', '<p class="form__error wd-err" role="alert">Please add your name, mobile number and a valid email, so we can send you a copy.</p>'); return; }
+		let P = pages();
+		const cur = P[step];
+		if (!MEM && n > step && cur.tag === 'contact' && !contactOk()) { view.querySelector('.wd-err')?.remove(); view.insertAdjacentHTML('beforeend', '<p class="form__error wd-err" role="alert">Please add your name, mobile number and a valid email, so we can send you a copy.</p>'); return; }
+		if ((cur.tag === 'mlast' && n > step) || (cur.tag === 'mfirst' && n < step)) { editM = null; P = pages(); n = P.findIndex(x => x.tag === 'hub'); }
+		else if (cur.tag !== 'hub' && cur.tag !== 'mfirst' && cur.tag !== 'mlast' && editM) { editM = null; P = pages(); }
 		step = Math.max(0, Math.min(P.length - 1, n)); render(); root.scrollIntoView({ block: 'start' });
+		if (!MEM && S.hid) { saveNow(true); }
 	}
 	el('back').addEventListener('click', () => go(step - 1));
 	el('next').addEventListener('click', () => go(step + 1));
-	root.addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) { return; } const P = pages(), i = P.findIndex(x => x.sec === +b.dataset.sec); if (i >= 0 && (i <= step || contactOk())) { go(i); } else if (i > step) { go(step + 1); } });
+	root.addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) { return; } editM = null; const P = pages(), i = P.findIndex(x => x.sec === +b.dataset.sec); if (i >= 0 && (i <= step || MEM || contactOk())) { go(i); } else if (i > step) { go(step + 1); } });
 	view.addEventListener('input', e => { const t = e.target, p = t.dataset.p; if (!p || t.type === 'radio' || t.type === 'checkbox') { return; } put(p, t.value); });
 	view.addEventListener('change', e => { const t = e.target, p = t.dataset.p;
 		if (t.dataset.roomuser != null) { const r = S.rooms.find(x => x.id === +t.dataset.roomuser), id = +t.value; r.users = t.checked ? [...(r.users || []), id] : (r.users || []).filter(x => x !== id); save(); render(); return; }
+		if (t.hasAttribute('data-ceilsame')) { put('rules.ceilSame', t.checked); render(); return; }
 		if (!p || t.type === 'file') { return; }
 		if (t.type === 'checkbox' && t.dataset.m != null) { const v = get(p) || []; put(p, t.checked ? [...v, t.value] : v.filter(x => x !== t.value)); } else { put(p, t.value); }
 		if (t.dataset.rr != null || t.dataset.rrblur != null) { render(); } });
-	view.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) { return; } const d = b.dataset;
-		if (d.addfloor != null) { const n = (d.addfloor || view.querySelector('#wd-newfloor').value).trim(); if (n) { S.floors.push({ id: uid++, name: n }); save(); render(); } return; }
+	view.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) { return; } const d = b.dataset;
+		if (d.addfloor != null) { const n = (d.addfloor || view.querySelector('#wd-newfloor').value).trim(); if (n && !(d.addfloor && S.floors.some(f => f.name === n))) { S.floors.push({ id: uid++, name: n }); save(); render(); } return; }
 		if (d.delfloor != null) { const id = +d.delfloor; S.floors = S.floors.filter(f => f.id !== id); S.rooms = S.rooms.filter(r => r.floor !== id); save(); render(); return; }
 		if (d.addroom != null) { const fid = +d.addroom, n = (d.name || view.querySelector('#wd-newroom-' + fid).value).trim(); if (n) { S.rooms.push({ id: uid++, floor: fid, name: n, type: n === 'Guest room' ? 'Guest room' : 'Family', users: [] }); save(); render(); } return; }
 		if (d.delroom != null) { S.rooms = S.rooms.filter(r => r.id !== +d.delroom); save(); render(); return; }
@@ -1460,10 +1614,19 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 		if (d.delcustom != null) { const [mid, i] = d.delcustom.split('.'); S.custom[mid].splice(+i, 1); save(); render(); return; }
 		if (d.addlocker != null) { (S.lockers[d.addlocker] = S.lockers[d.addlocker] || []).push({ type: 'Lockable drawer', later: 'Tell us the size later' }); save(); render(); return; }
 		if (d.dellocker != null) { const [mid, i] = d.dellocker.split('.'); S.lockers[mid].splice(+i, 1); save(); render(); return; }
+		if (d.fillm != null) { editM = +d.fillm; inviteOpen = null; const P = pages(); step = P.findIndex(x => x.tag === 'mfirst'); render(); root.scrollIntoView(); return; }
+		if (d.openinv != null) { inviteOpen = inviteOpen === +d.openinv ? null : +d.openinv; render(); return; }
+		if (d.invite != null) { sendInvite(b); return; }
+		if (d.copylink != null) { const link = (S.invites[d.copylink] || {}).link; try { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; } catch (x) { say('Select the link above and copy it.', 0, d.copylink); } return; }
+		if (b.hasAttribute('data-refresh')) { b.textContent = 'Checking…'; await loadOwner(); render(); return; }
+		if (b.hasAttribute('data-save')) { const s = view.querySelector('[data-saved]'); if (!LIVE) { s.textContent = 'Preview: saving works on the live page.'; return; } s.textContent = 'Saving…'; try { const first = !S.hid; await saveNow(); s.textContent = first ? 'Saved. We have emailed you a private link to continue.' : 'Saved.'; } catch (x) { s.textContent = 'Could not save just now. Your answers are still on this device.'; } return; }
 		if (d.go != null) { go(+d.go); return; }
 		if (b.hasAttribute('data-send')) { send(b); return; }
+		if (b.hasAttribute('data-msend')) { memberSend(b); return; }
+		if (b.hasAttribute('data-mchange')) { S.mEditing = true; mDone = mDone || 'x'; step = 0; render(); return; }
 		if (b.hasAttribute('data-askedit')) { askEdit(b); } });
 	render();
+	if (loading || (LIVE && !MEM && S.hid)) { (MEM ? loadMember() : loadOwner()).then(() => { loading = false; if (MEM && S.mEditing) { S.mEditing = false; } render(); }); }
 }());
 
 </script>
