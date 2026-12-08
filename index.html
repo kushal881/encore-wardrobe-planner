@@ -1155,14 +1155,21 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 .wd-rep th, .wd-rep td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: var(--border-width) solid var(--color-divider); }
 .wd-rep thead th { background: var(--color-warm-white); font-size: var(--fs-label); font-weight: var(--fw-semibold); white-space: nowrap; }
 .wd-rep tbody th { width: 34%; font-weight: var(--fw-semibold); color: var(--text-muted); }
-/* v3: section bar */
-.wd-secs { display: flex; gap: 6px; list-style: none; margin: 0 0 var(--space-2); padding: 0; overflow-x: auto; scrollbar-width: none; }
-.wd-secs li { flex: none; margin: 0; }
-.wd-secs button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; font: inherit; font-size: var(--fs-label); font-weight: var(--fw-semibold); color: var(--text-muted); background: var(--color-warm-white); border: var(--border-width) solid var(--color-divider); border-radius: 999px; cursor: pointer; white-space: nowrap; }
-.wd-secs button span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-white); border: var(--border-width) solid var(--color-divider); font-size: 11px; }
+/* v3: section bar: all six always fit; on phones only the current one shows its name */
+.wd-secs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0 0 var(--space-2); padding: 0; }
+.wd-secs li { margin: 0; min-width: 0; }
+.wd-secs button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 4px 8px; font: inherit; font-size: var(--fs-label); font-weight: var(--fw-semibold); line-height: 1.2; text-align: left; color: var(--text-muted); background: var(--color-warm-white); border: var(--border-width) solid var(--color-divider); border-radius: var(--radius); cursor: pointer; }
+.wd-secs button em { font-style: normal; min-width: 0; }
+.wd-secs button span { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--color-white); border: var(--border-width) solid var(--color-divider); font-size: 11px; }
 .wd-secs button.is-on { color: var(--text); background: var(--color-white); border-color: var(--color-charcoal); }
 .wd-secs button.is-on span { background: var(--accent, var(--color-yellow)); border-color: transparent; color: var(--color-charcoal); }
 .wd-secs button.is-done span { background: var(--color-charcoal); color: var(--color-white); border-color: transparent; }
+.wd-secs button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
+.wd-secs li { display: flex; }
+@media (max-width: 720px) {
+	.wd-secs button { padding: 4px; }
+	.wd-secs button em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 .wd-rep--room { margin-top: var(--space-5); padding-top: var(--space-2); border-top: 2px solid var(--color-charcoal); }
 .wd-rep--room h3 { font-size: var(--fs-intro); }
 .wd-rep th, .wd-rep td { word-break: normal; overflow-wrap: normal; hyphens: manual; }
@@ -1191,7 +1198,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 <script>
 /**
  * Wardrobe planner: a questionnaire for home wardrobes, in six sections:
- *   1 Contact details · 2 Family · 3 Rooms · 4 Each person's things · 5 General rules · 6 Review and send.
+ *   1 Contact details · 2 Family · 3 Rooms · 4 Personal items · 5 General rules · 6 Review and send.
  * The client is asked only about the family, the rooms, each person's things and preferences, and a few rules
  * for the whole home (suitcases, bedding, off-season clothes, wardrobe look). How many wardrobes each room gets,
  * and their sizes, is worked out by Encore from the summary (a room-by-room design brief).
@@ -1234,7 +1241,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 	const REL = ['Self', 'Wife', 'Husband', 'Son', 'Daughter', 'Father', 'Mother', 'Grandfather', 'Grandmother', 'Daughter-in-law', 'Son-in-law', 'Brother', 'Sister', 'Other'];
 	const FLOORS = ['Basement', 'Ground floor', 'First floor', 'Second floor', 'Third floor'];
 	const ROOMS = ['Master bedroom', 'Bedroom 2', 'Bedroom 3', 'Kids room', 'Parents\' room', 'Guest room', 'Dressing room'];
-	const SECTIONS = ['Contact details', 'Family', 'Rooms', 'Each person\'s things', 'General rules', 'Review and send'];
+	const SECTIONS = ['Contact details', 'Family', 'Rooms', 'Personal items', 'General rules', 'Review and send'];
 	const ACCENTS = ['yellow', 'cyan', 'blue', 'orange', 'green', 'red'];
 	const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 	const blank = () => ({ contact: {}, floors: [], rooms: [], members: [], have: {}, custom: {}, lockers: {}, fit: {}, special: {}, house: {}, rules: {}, look: {}, notes: '', sent: null, editing: false });
@@ -1418,7 +1425,7 @@ a.card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
 		const p = P[step], inSec = P.filter(x => x.sec === p.sec), k = inSec.indexOf(p);
 		root.style.setProperty('--accent', `var(--color-${ACCENTS[p.sec % ACCENTS.length]})`);
 		const secs = el('secs');
-		if (secs) { secs.innerHTML = SECTIONS.map((t, i) => `<li><button type="button" data-sec="${i}" class="${i === p.sec && !locked ? 'is-on' : i < p.sec || locked ? 'is-done' : ''}" ${locked ? 'disabled' : ''} aria-current="${i === p.sec ? 'step' : 'false'}"><span>${i + 1}</span>${esc(t)}</button></li>`).join('');  const on = secs.querySelector('.is-on'); if (on) { secs.scrollLeft = on.offsetLeft - 16; } }
+		if (secs) { secs.innerHTML = SECTIONS.map((t, i) => `<li><button type="button" data-sec="${i}" class="${i === p.sec && !locked ? 'is-on' : i < p.sec || locked ? 'is-done' : ''}" ${locked ? 'disabled' : ''} aria-current="${i === p.sec ? 'step' : 'false'}" title="${esc(t)}" aria-label="Section ${i + 1}: ${esc(t)}"><span>${i + 1}</span><em>${esc(t)}</em></button></li>`).join(''); }
 		view.innerHTML = (S.editing ? note(`You are changing your answers (reference ${esc(S.sent.ref)}). Send them again at the end.`) : '') + (locked ? sentView() : p.fn());
 		el('step-name').textContent = locked ? 'Sent' : `${p.sec + 1}. ${SECTIONS[p.sec]}`;
 		el('step-no').textContent = locked || inSec.length < 2 ? '' : `Page ${k + 1} of ${inSec.length}`;
